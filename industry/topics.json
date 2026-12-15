@@ -2,18 +2,18 @@
   "groups": [
     {
       "key": "company",
-      "name": "公司与模型",
-      "blurb": "追踪重点公司的模型发布、产品变化与动向"
+      "name": "全球模型与算力厂商",
+      "blurb": "直击全球五大梯队基座实验室、算力推理底座、多模态与编程 Agent 厂商一手动态"
     },
     {
       "key": "field",
-      "name": "技术方向",
-      "blurb": "按技术方向深挖：Agent、多模态、具身智能……"
+      "name": "技术方向与垂直赛道",
+      "blurb": "按底层技术与垂直行业深挖：金融投研、生物医药、具身智驾、算力芯片、Agent……"
     },
     {
       "key": "genre",
-      "name": "内容类型",
-      "blurb": "按内容形式看：新模型、论文、教程、观点……"
+      "name": "内容形态",
+      "blurb": "按内容形式看：模型发布、产品更新、论文架构、产业资本、系统教程……"
     }
   ],
   "topics": [
@@ -473,9 +473,94 @@
       "group": "company",
       "entityId": "amd",
       "aliases": [
-        "Advanced Micro Devices"
+        "Advanced Micro Devices",
+        "ROCm"
       ],
       "definition": "AMD Instinct AI 加速卡、ROCm 开源软件栈，以及与各大 AI 实验室的算力合作动态。"
+    },
+    {
+      "slug": "runway",
+      "name": "Runway",
+      "group": "company",
+      "entityId": "runway",
+      "aliases": [
+        "RunwayML",
+        "Gen-3",
+        "Gen-4"
+      ],
+      "definition": "AI 影视与视频生成先锋 Runway 的 Gen 系列视频基础模型、世界模拟研究与影视工业化落地。"
+    },
+    {
+      "slug": "black-forest-labs",
+      "name": "Black Forest Labs / FLUX",
+      "group": "company",
+      "entityId": "black-forest-labs",
+      "aliases": [
+        "BFL",
+        "FLUX"
+      ],
+      "definition": "FLUX 系列开源与商用图像/视频基础模型发布、API 能力升级及生态集成动态。"
+    },
+    {
+      "slug": "tesla",
+      "name": "Tesla / Optimus & FSD",
+      "group": "company",
+      "entityId": "tesla",
+      "aliases": [
+        "特斯拉",
+        "Optimus",
+        "FSD"
+      ],
+      "definition": "特斯拉端到端自动驾驶 FSD、Cybercab Robotaxi 商业化运营与 Optimus 人形机器人量产进展。"
+    },
+    {
+      "slug": "vllm",
+      "name": "vLLM",
+      "group": "company",
+      "entityId": "vllm",
+      "definition": "大模型高吞吐推理引擎标杆 vLLM 的重要版本发布、新模型架构日零支持、PD 分离与分布式推理优化。"
+    },
+    {
+      "slug": "sglang",
+      "name": "SGLang",
+      "group": "company",
+      "entityId": "sglang",
+      "aliases": [
+        "LMSYS"
+      ],
+      "definition": "LMSYS 高性能推理与结构化生成引擎 SGLang 的 RadixAttention、DeepSeek/MoE 推理优化与发版动态。"
+    },
+    {
+      "slug": "vercel",
+      "name": "Vercel / v0",
+      "group": "company",
+      "entityId": "vercel",
+      "aliases": [
+        "v0",
+        "Vercel AI SDK"
+      ],
+      "definition": "Vercel AI SDK、v0 生成式前端开发工具与全栈 AI 应用基础设施的产品和生态更新。"
+    },
+    {
+      "slug": "databricks",
+      "name": "Databricks",
+      "group": "company",
+      "entityId": "databricks",
+      "aliases": [
+        "MosaicML",
+        "Mosaic AI"
+      ],
+      "definition": "企业数据与 AI 巨头 Databricks 的 Mosaic AI 训练推理平台、企业 Agent 评测与数据智能落地。"
+    },
+    {
+      "slug": "cloudflare",
+      "name": "Cloudflare AI",
+      "group": "company",
+      "entityId": "cloudflare",
+      "aliases": [
+        "Workers AI"
+      ],
+      "definition": "Cloudflare 边缘推理 Workers AI、AI Gateway、MCP 远程部署架构与网络流量安全趋势。"
     },
     {
       "slug": "agent",
@@ -621,6 +706,51 @@
         "搜索"
       ],
       "definition": "用大模型改写信息获取方式的 AI 搜索产品、深度研究（Deep Research）与联网检索能力进展。"
+    },
+    {
+      "slug": "compute-chips",
+      "name": "算力芯片与集群底座",
+      "group": "field",
+      "tags": [
+        "算力/芯片"
+      ],
+      "definition": "GPU/ASIC 架构演进、HBM 显存与高速互联、云厂商算力 CapEx、训练推理集群建设与单位 Token 成本曲线。"
+    },
+    {
+      "slug": "finance-quant",
+      "name": "金融投研与商业变现",
+      "group": "field",
+      "tags": [
+        "金融/投研"
+      ],
+      "definition": "AI 在量化交易、投研风控、FinTech 中的应用，以及 AI 公司财报、ARR 营收披露、大额融资并购与估值定价。"
+    },
+    {
+      "slug": "bio-science",
+      "name": "生物医药与 AI4Science",
+      "group": "field",
+      "tags": [
+        "生物医药/科学"
+      ],
+      "definition": "蛋白质与分子生成、药物研发管线、临床医疗辅助诊断、基因工程与材料气象物理等 AI4Science 突破。"
+    },
+    {
+      "slug": "autonomous-driving",
+      "name": "自动驾驶与 Robotaxi",
+      "group": "field",
+      "tags": [
+        "自动驾驶"
+      ],
+      "definition": "端到端智驾大模型、世界模型仿真、Robotaxi 商业化运营扩张、车规芯片与智能汽车落地进展。"
+    },
+    {
+      "slug": "vertical-apps",
+      "name": "企业 SaaS 与垂直行业落地",
+      "group": "field",
+      "tags": [
+        "垂直行业应用"
+      ],
+      "definition": "教育科研、法律合规、跨境电商、内容传媒与传统企业工作流中具备真实 ROI、成本降幅或商业闭环的 AI 落地实践。"
     },
     {
       "slug": "model-releases",

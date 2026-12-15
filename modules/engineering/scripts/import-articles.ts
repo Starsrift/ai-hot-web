@@ -24,6 +24,7 @@ function topicTagsFor(ch: FlatEngineeringChapter): string[] {
   if (/pretrain|posttrain|训练|data|数据|scaling|优化器|微调|sft|dpo|grpo|rl/.test(text)) tags.add("数据/训练");
   if (/推理|inference|serving|pagedattention|quant|量化|flashattention|kv/.test(text)) tags.add("推理");
   if (/infra|分布式|cuda|triton|nccl|gpu|硬件|os|体系结构|部署|工程|算子/.test(text)) tags.add("部署/工程");
+  if (/cuda|triton|nccl|gpu|硬件|芯片|互联|sm|tensor/.test(text)) tags.add("算力/芯片");
   if (/多模态|vlm|omni|diffusion|video|clip|视觉|视频|语音/.test(text)) tags.add("多模态");
   if (/rag|检索|向量|上下文/.test(text)) tags.add("RAG");
   if (/agent|mcp|工具|规划|沙箱/.test(text)) tags.add("Agent");

@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { SITE } from "@aihot/site";
 import { defineWebModule } from "@aihot/web/modules";
 import { L } from "@aihot/web/lib/i18n";
 
@@ -59,7 +60,7 @@ export default defineWebModule({
     default: {
       tools: [
         {
-          name: "myhot_search_engineering",
+          name: `${SITE.mcpPrefix}_search_engineering`,
           does: L("检索「AI 与工程」全部 30 篇系统教程（不受 7 天新闻窗口限制）", "Search all 30 evergreen AI & Engineering chapters (no 7-day window)"),
           ask: L("CUDA 合并访存或 FlashAttention 教程在哪看？", "Find tutorials on CUDA coalesced memory or FlashAttention"),
         },

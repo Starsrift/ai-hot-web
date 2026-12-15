@@ -12,12 +12,12 @@
  * feedLabel 是分类 RSS 标题里的名字（不写就用 label）。公开接口、RSS 和 MCP 里要把一类并进另一类发布，写在站点设置里（site/site.ts 的 PUBLIC_CATEGORIES）。
  */
 export const CATEGORIES = [
-  { key: "ai-models", tagColor: "indigo", label: "模型", feedLabel: "AI 模型", section: "模型发布/更新", guide: "模型本身的发布、版本、权重开放、能力或价格变化，以及既有榜单上的模型成绩。公布一次跑分不是发布新基准，也不是教程。" },
-  { key: "ai-products", tagColor: "turquoise", label: "产品", feedLabel: "AI 产品", section: "产品发布/更新", guide: "可使用的 AI 产品、功能、应用、工具、API、平台和工程组件的发布更新。模型厂商发布的推理框架、算子库、硬件适配组件仍是产品，不能因为厂商名归成模型。" },
-  { key: "industry", tagColor: "orange", label: "行业", feedLabel: "行业动态", section: "行业动态", guide: "已发生的公司经营、融资并购、人事、合作、诉讼、政策、真实安全事故及调查进展。新闻由当事人发帖、带有态度，也不因此变成观点。" },
-  { key: "paper", tagColor: "violet", label: "论文", feedLabel: "论文", section: "论文研究", guide: "以新研究方法、实验设计与发现为核心的论文、技术报告、新基准或研究数据集。系统性红队实验属于研究；既有榜单成绩归模型，真实事故的新闻调查归行业。" },
-  { key: "tip", tagColor: "green", label: "教程", section: "技巧与观点", guide: "读者可以照着使用的方法、提示词、工具用法、工程实践复盘与技术讲解。重点是可复用的做法；单纯发布工具归产品，只有态度和预测而无做法归观点。", commentary: true },
-  { key: "opinion", tagColor: "purple", label: "观点", section: "技巧与观点", guide: "重点是作者的解释、判断、主张、预测、评论或访谈观点。讨论市场不自动归行业，作者是名人不自动归观点。", commentary: true },
+  { key: "ai-models", tagColor: "indigo", label: "模型", feedLabel: "基座与多模态模型", section: "模型发布与更新", guide: "全球模型厂商的基座/推理/多模态/端侧模型正式发布、大版本更新、权重开放、上下文或能力边界突破、API 定价与配额调整，以及权威评测榜单的重要成绩。公布一次跑分不是发布新基准，也不是教程。" },
+  { key: "ai-products", tagColor: "turquoise", label: "产品", feedLabel: "AI 产品与工程组件", section: "产品与 Infra 更新", guide: "可使用的 AI 产品、Agent、编程工具、企业 SaaS 功能、API 平台，以及推理引擎（vLLM/SGLang 等）、算子库、硬件适配栈等工程组件的发布更新。模型厂商发布的推理框架、算子库、SDK 仍是产品，不能因为厂商名归成模型。" },
+  { key: "industry", tagColor: "orange", label: "行业", feedLabel: "垂直落地与产业资本", section: "垂直落地与产业动态", guide: "全球 AI 厂商及金融投研、生物医药、具身智驾、企业软件、法律教育传媒等垂直行业的真实商业化落地（含 ARR/营收/降本 ROI 数据）、财报与资本开支（CapEx）、融资并购、算力与芯片大单、人事变动、战略合作、诉讼、监管政策及真实安全事故。" },
+  { key: "paper", tagColor: "violet", label: "论文", feedLabel: "前沿论文与技术报告", section: "论文与架构研究", guide: "以新模型架构、训练与推理算法、AI4Science（生物医药/材料/数学）、实验发现为核心的论文、技术报告、新评测基准或研究数据集。系统性红队实验属于研究；既有榜单成绩归模型，真实事故的新闻调查归行业。" },
+  { key: "tip", tagColor: "green", label: "教程", feedLabel: "工程实践与教程", section: "工程实践与深度观点", guide: "读者可复用的系统工程方法、分布式训推与算子优化复盘、Agent/RAG 生产架构、量化与垂直业务落地实操指南及底层技术拆解。重点是可迁移的做法与数据；单纯发布工具归产品，只有态度和预测而无做法归观点。", commentary: true },
+  { key: "opinion", tagColor: "purple", label: "观点", feedLabel: "产业与技术深度观点", section: "工程实践与深度观点", guide: "重点是核心创始人、首席科学家、一线架构师或产业投研人士的深度判断、商业逻辑拆解、预测、评论或长访谈观点。讨论市场不自动归行业，作者是名人不自动归观点。", commentary: true },
 ] as const satisfies ReadonlyArray<{ key: string; tagColor: string; label: string; feedLabel?: string; section: string; guide: string; commentary?: true }>;
 
 /**
@@ -47,6 +47,7 @@ export const CATEGORY_TAGS = [
 /** 可选的主题标签。 */
 export const TOPIC_TAGS = [
   "Agent", "编码", "推理", "多模态", "语音", "视频", "图像生成", "RAG", "端侧", "数据/训练", "搜索", "部署/工程", "开源生态", "具身智能", "MCP/工具调用",
+  "算力/芯片", "金融/投研", "生物医药/科学", "自动驾驶", "垂直行业应用",
 ] as const;
 
 /** 可选的实体标签（公司、机构、平台）。 */
@@ -63,6 +64,11 @@ export const TAG_SYNONYMS: Readonly<Record<string, string>> = {
   产品: "产品更新", 更新: "产品更新", 发布: "模型发布", 模型: "模型发布", 趋势: "现象/趋势", 现象: "现象/趋势", 观点: "大佬观点",
   视频生成: "视频", 非ai: "非AI/通用工具", "non-ai": "非AI/通用工具", 通用工具: "非AI/通用工具", 工程工具: "非AI/通用工具",
   安全扫描: "非AI/通用工具", devops: "非AI/通用工具", 行业: "行业动态", 动态: "行业动态",
+  算力: "算力/芯片", 芯片: "算力/芯片", gpu: "算力/芯片", 半导体: "算力/芯片",
+  金融: "金融/投研", 投研: "金融/投研", 量化: "金融/投研", fintech: "金融/投研", 财报: "金融/投研",
+  医疗: "生物医药/科学", 医药: "生物医药/科学", 生物医药: "生物医药/科学", ai4science: "生物医药/科学", 科学计算: "生物医药/科学",
+  智驾: "自动驾驶", robotaxi: "自动驾驶", 无人驾驶: "自动驾驶",
+  企业应用: "垂直行业应用", 垂直应用: "垂直行业应用", 商业落地: "垂直行业应用", 教育ai: "垂直行业应用", 法律ai: "垂直行业应用",
 };
 
 /** 网页前端展示的标签名：把内部斜杠写法换成自然短词，null 表示不对读者展示（存储、接口与后台仍保留原标签）。 */
@@ -77,6 +83,10 @@ export const TAG_DISPLAY: Readonly<Record<string, string | null>> = {
   "数据/训练": "数据与训练",
   "部署/工程": "工程部署",
   "MCP/工具调用": "MCP 与工具调用",
+  "算力/芯片": "算力芯片",
+  "金融/投研": "金融投研",
+  "生物医药/科学": "生物医药",
+  "垂直行业应用": "垂直应用",
   "非AI/通用工具": null,
 };
 
@@ -139,6 +149,14 @@ export const ENTITIES: Record<string, { name: string; displayTag: string | null;
   waymo: { name: "Waymo", displayTag: null, ownerOnly: true, aliases: ["Waymo"], orgNames: ["Waymo"] },
   amazon: { name: "Amazon / AWS", displayTag: null, ownerOnly: true, aliases: ["Amazon", "AWS", "亚马逊"], orgNames: ["Amazon", "AWS", "Amazon Web Services", "亚马逊"] },
   apple: { name: "Apple", displayTag: null, ownerOnly: true, aliases: ["Apple", "苹果"], orgNames: ["Apple", "苹果"] },
+  runway: { name: "Runway", displayTag: null, ownerOnly: true, aliases: ["Runway", "RunwayML"], orgNames: ["Runway", "RunwayML"] },
+  "black-forest-labs": { name: "Black Forest Labs / FLUX", displayTag: null, ownerOnly: true, aliases: ["Black Forest Labs", "BFL", "FLUX.1"], orgNames: ["Black Forest Labs", "BFL"] },
+  tesla: { name: "Tesla / Optimus & FSD", displayTag: null, ownerOnly: true, aliases: ["Tesla", "特斯拉", "Optimus", "FSD"], orgNames: ["Tesla", "Tesla AI", "特斯拉"] },
+  vllm: { name: "vLLM", displayTag: null, ownerOnly: true, aliases: ["vLLM"], orgNames: ["vLLM", "vLLM Project"] },
+  sglang: { name: "SGLang", displayTag: null, ownerOnly: true, aliases: ["SGLang", "LMSYS"], orgNames: ["SGLang", "LMSYS Org"] },
+  vercel: { name: "Vercel / v0", displayTag: null, ownerOnly: true, aliases: ["Vercel", "v0"], orgNames: ["Vercel"] },
+  databricks: { name: "Databricks", displayTag: null, ownerOnly: true, aliases: ["Databricks", "MosaicML"], orgNames: ["Databricks", "Mosaic AI"] },
+  cloudflare: { name: "Cloudflare AI", displayTag: null, ownerOnly: true, aliases: ["Cloudflare", "Workers AI"], orgNames: ["Cloudflare"] },
 };
 
 /**
@@ -193,6 +211,16 @@ export const PUBLISHER_DOMAINS: ReadonlyArray<{ entityId: string; domains: reado
   { entityId: "qwen", domains: ["qwen.ai"] },
   { entityId: "cursor", domains: ["cursor.com"] },
   { entityId: "openrouter", domains: ["openrouter.ai"] },
+  { entityId: "mistral", domains: ["mistral.ai"] },
+  { entityId: "cohere", domains: ["cohere.com"] },
+  { entityId: "elevenlabs", domains: ["elevenlabs.io"] },
+  { entityId: "runway", domains: ["runwayml.com"] },
+  { entityId: "black-forest-labs", domains: ["bfl.ai"] },
+  { entityId: "vercel", domains: ["vercel.com"] },
+  { entityId: "databricks", domains: ["databricks.com"] },
+  { entityId: "cloudflare", domains: ["cloudflare.com"] },
+  { entityId: "amd", domains: ["amd.com"] },
+  { entityId: "apple", domains: ["machinelearning.apple.com"] },
 ];
 
 /** 原文里的这些写法也算提到了对应公司。 */
@@ -270,6 +298,9 @@ export const GROUPING_PACK = {
     { id: "ai2", pattern: /\bai2\b|allen\s*ai|\ballenai\b|\bolmo\b/i },
     { id: "arena", pattern: /\blmarena\b|\barena\.ai\b|\barena\b/i },
     { id: "typesafe", pattern: /\btypesafe\b|\bjev\b/i },
+    { id: "runway", pattern: /\brunway(?:ml)?\b|\bgen-[34](?:\s+alpha|\s+turbo)?\b/i },
+    { id: "black-forest-labs", pattern: /black\s*forest\s*labs|\bbfl\.ai\b|\bflux[.\s-]*1\b/i },
+    { id: "cloudflare", pattern: /\bcloudflare\b|\bworkers\s*ai\b/i },
   ],
   productFamilies: [
     "gpt",
