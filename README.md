@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png">
-    <img src="docs/assets/hero-light.png" alt="AI-Hot-Web：计算机本硕视角，洞察 AI 前沿与技术变现。汇聚多源情报精选、金融投研线索与 30 篇 AI 系统工程图谱" width="100%">
+    <img src="docs/assets/hero-light.png" alt="AI-Hot-Web：以计算机的视角，洞察 AI 前沿与技术变现。汇聚多源情报精选、金融投研线索与 30 篇 AI 系统工程图谱" width="100%">
   </picture>
 </p>
 
 <div align="center">
 
-**面向计算机科学与技术（本硕）视角的 AI 前沿情报引擎 × 金融投资与技术变现洞察 × 系统工程知识图谱**
+**以计算机视角打造的 AI 前沿情报引擎 × 金融投资与技术变现洞察 × 系统工程知识图谱**
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-176b75?style=flat-square" alt="MIT License"></a>
@@ -33,7 +33,7 @@
 
 ## 项目定位与核心视角
 
-作为**计算机科学与技术（本硕）背景**的工程实践项目，本仓库试图用系统工程的方法解决 AI 时代最真实的三重痛点：
+作为一个**从计算机视角出发**的工程实践项目，本仓库试图用系统工程的方法解决 AI 时代最真实的三重痛点：
 
 1. **信息信噪比极低**：arXiv 每日海量新论文、开源社区高频发版、行业融资与算力新闻混杂着大量情绪噪音与二次搬运，单纯靠人工刷信息流既低效又容易陷入“收藏即学会”的焦虑。
 2. **技术深度与商业判断割裂**：具备计算机科班的数学、系统与算法基础，能够看懂模型架构、推理引擎与 GPU 硬件瓶颈，却常常缺少一个持续追踪的窗口，把**底层技术演进**与**金融投资定价、产品商业化与技术变现**连接起来。
@@ -69,7 +69,7 @@
 
 ### 3. 技术变现与工程杠杆（Monetization & Leverage）
 
-关注计算机本硕及工程师如何把技术壁垒转化为可持续的产品力与现金流：
+关注计算机开发者与工程师如何把技术壁垒转化为可持续的产品力与现金流：
 
 - **AI 产品形态与商业闭环**：拆解高留存 AI 应用、垂直行业 Copilot / Agent 工作流、开源商业化（Open-Core / Cloud Hosting）与开发者工具的定价与增长路径。
 - **低成本工程化落地**：实践可复用的低成本部署架构（如离峰时段自动调度 Worker 降本、预算熔断与调用回执统计、多模型路由与按步骤拆分模型成本）。
@@ -79,7 +79,7 @@
 
 ## AI 与工程：系统教程图谱
 
-区别于纯新闻站点，本仓库在 [`modules/engineering/`](modules/engineering/) 中集成了独立的 **AI 与工程系统教程模块（`@aihot/engineering`）**，从 CS 本硕视角构建自底向上的 AI 全栈知识地图，共计 **5 大板块、30 篇深度章节**：
+区别于纯新闻站点，本仓库在 [`modules/engineering/`](modules/engineering/) 中集成了独立的 **AI 与工程系统教程模块（`@aihot/engineering`）**，以计算机视角构建自底向上的 AI 全栈知识地图，共计 **5 大板块、30 篇深度章节**：
 
 | 编号 | 知识板块 | 章节数 | 核心内容覆盖 |
 | :---: | :--- | :---: | :--- |
@@ -190,5 +190,5 @@ docker compose exec api node modules/engineering/scripts/import-articles.ts
 
 ## 致谢与许可
 
-- 本项目底层聚合、精选、事件聚簇与成刊引擎基于开源框架 [AIHOT](https://github.com/KKKKhazix/AIHOT)（MIT License）构建，并在此基础上结合计算机本硕学习与产业研究场景集成了 `@aihot/engineering` 系统教程模块与定制化配置。
+- 本项目底层聚合、精选、事件聚簇与成刊引擎基于开源框架 [AIHOT](https://github.com/KKKKhazix/AIHOT)（MIT License）构建，并在此基础上结合计算机系统学习与产业研究场景集成了 `@aihot/engineering` 系统教程模块与定制化配置。
 - 代码遵循 [MIT 许可证](LICENSE)；第三方字体许可信息见 [NOTICE](NOTICE)。上游项目的名称与品牌 Logo 不在 MIT 许可授权范围内，请勿在衍生部署中冒用。
