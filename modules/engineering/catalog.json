@@ -1,0 +1,1030 @@
+{
+  "tracks": [
+    {
+      "id": "mathematics",
+      "number": "01",
+      "title": "数学",
+      "shortTitle": "数学",
+      "badge": "Mathematics",
+      "accent": "#3b82f6",
+      "summary": "系统夯实线性代数、微积分、概率统计、最优化、信息论、数值分析、离散图论与信号处理八大数理支柱，明确每个底层公式在现代 AI 算法、系统与硬件工程中的真实落点。",
+      "subtracks": [
+        {
+          "id": "1-1-linear-algebra",
+          "code": "1.1",
+          "title": "线性代数与张量代数",
+          "description": "向量空间与正交变换、特征谱与 SVD/QR/Cholesky 分解、高维几何与分块张量计算",
+          "chapters": [
+            {
+              "id": "la-matrix-svd",
+              "title": "向量空间、矩阵分解（特征值 / SVD / QR）与张量缩并",
+              "tag": "1.1 线性代数",
+              "readingTime": "14 min",
+              "summary": "神经网络中 90% 以上的算力消耗在矩阵乘法（GEMM）上。打通正交变换、谱分析、奇异值低秩近似、高维几何与爱因斯坦求和，是理解 RoPE、PCA、LoRA、MLA 与分块矩阵算子的共同基石。",
+              "keyPoints": [
+                "正交矩阵（QᵀQ = I）保持向量欧氏范数与夹角不变，是 RoPE 旋转位置编码与正交权重初始化保持数值稳定的几何核心",
+                "特征值分解刻画方阵沿特征方向的伸缩倍率（谱半径决定深层残差与循环网络的梯度爆炸/消失）；任意矩阵 SVD（W = UΣVᵀ）截断前 r 项给出 Frobenius 范数下的最优低秩近似（Eckart–Young 定理）",
+                "QR 分解用于稳定正交化与最小二乘求解，Cholesky 分解（Σ = LLᵀ）是正定协方差矩阵高效采样与重参数化的核心工具",
+                "高维空间中随机向量近似两两正交，使大词表 Embedding 与多头注意力子空间能够以极低干扰叠加表征；分块矩阵乘法（Block GEMM）直接映射 GPU 共享内存 Tiling 计算"
+              ],
+              "sections": [
+                {
+                  "heading": "低秩结构：从 SVD 到 LoRA 与 MLA 压缩",
+                  "paragraphs": [
+                    "在大模型微调与长上下文推理中，参数增量 ΔW 或 KV 激活矩阵的能量高度集中在少数头部奇异值所张成的本征子空间（Intrinsic Rank）内。将 d×k 维稠密映射分解为 d×r 与 r×k 两个低秩窄矩阵相乘，可将参数与访存复杂度从 O(dk) 降至 O(r(d+k))。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "Einsum 多头注意力表达、SVD 低秩截断与 Cholesky 高斯采样",
+                    "snippet": "import torch\n\n# 1. Einsum 无歧义表达多头注意力分数: Q, K -> [batch, seq, heads, head_dim]\nattn_logits = torch.einsum(\"bshd,bthd->bhst\", Q, K) / (Q.size(-1) ** 0.5)\n\n# 2. SVD 低秩近似与相对 Frobenius 误差度量\nU, S, Vh = torch.linalg.svd(W, full_matrices=False)\nW_approx = (U[:, :r] * S[:r]) @ Vh[:r, :]\nrel_error = torch.linalg.norm(W - W_approx) / torch.linalg.norm(W)\n\n# 3. Cholesky 分解实现多元高斯重参数化采样: x = mu + L @ eps\nL = torch.linalg.cholesky(cov_matrix)\nsample = mu + L @ torch.randn_like(mu)"
+                  }
+                },
+                {
+                  "heading": "范数体系、高维几何与张量 Stride 内存映射",
+                  "bullets": [
+                    "L2 范数与余弦相似度控制向量检索与特征归一化；谱范数（最大奇异值 σ_max）约束线性层的 Lipschitz 常数，防止激活幅度失控。",
+                    "张量本质是多维数组与步幅（Stride）映射：Row-major 布局下末维连续，转置操作仅修改元数据而不搬运数据，但非连续内存会破坏 GPU 合并访存，因此算子常要求先 contiguous() 或按分块重排。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1-2-calculus",
+          "code": "1.2",
+          "title": "微积分与矩阵求导",
+          "description": "多元泰勒展开、矩阵微积分、JVP/VJP 自动微分计算图与连续 ODE 动力学直觉",
+          "chapters": [
+            {
+              "id": "calc-matrix-autodiff",
+              "title": "多元泰勒展开、矩阵微积分、自动微分（JVP/VJP）与 ODE 动力学",
+              "tag": "1.2 微积分",
+              "readingTime": "13 min",
+              "summary": "反向传播不是黑箱魔法，而是高维复合函数链式法则的工程化实现。从局部二阶泰勒近似到前/反向自动微分与连续时间流匹配，微积分连接了模型训练与连续生成建模。",
+              "keyPoints": [
+                "一阶与二阶泰勒展开（f(x+δ) ≈ f(x) + gᵀδ + ½δᵀHδ）是梯度下降步长选取、GBDT 二阶梯度提升与局部曲率分析的共同出发点",
+                "反向模式自动微分（VJP，向量-雅可比积）一次反向即可同时求得标量损失对百万至万亿参数的全部偏导，代价是必须驻留前向中间激活",
+                "前向模式自动微分（JVP，雅可比-向量积）沿输入切向量前推，适合输入维度远小于输出维度的敏感度分析与 Hessian-Vector Product（HVP）计算",
+                "常微分方程（ODE）视角将 ResNet 视为欧拉离散化，并直接支撑 Flow Matching（流匹配）与扩散模型确定性快速采样器（DDIM / DPM-Solver）"
+              ],
+              "sections": [
+                {
+                  "heading": "矩阵求导与 6ND 训练算力账本",
+                  "paragraphs": [
+                    "对线性层 Y = XW（标量损失 L 对输出的梯度为 dY = ∂L/∂Y），利用迹（Trace）微分 dL = tr(dYᵀ · d(XW)) 可直接写出无歧义的矩阵梯度：dX = dY · Wᵀ，dW = Xᵀ · dY。",
+                    "由于前向需 1 次 GEMM（XW），反向需 2 次同等规模的 GEMM（求 dX 与 dW），因此单 Token、单参数一次前反向传播约消耗 6 FLOPs（即大模型训练经典 6ND 法则）。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "PyTorch 函数式 VJP 与 JVP（前向/反向自动微分对比）",
+                    "snippet": "import torch\nfrom torch.func import jvp, vjp\n\ndef linear_loss(W, X):\n    return (X @ W).pow(2).sum()\n\n# 反向模式 VJP：已知输出余切 v=1.0，一次求得对 W 的完整梯度\nout, vjp_fn = vjp(lambda w: linear_loss(w, X), W)\n(grad_W,) = vjp_fn(torch.tensor(1.0))\n\n# 前向模式 JVP：求方向导数 (∇_W f) · dW，无需保存整张反向激活图\nval, directional_deriv = jvp(lambda w: linear_loss(w, X), (W,), (dW,))"
+                  }
+                },
+                {
+                  "heading": "从离散残差到连续流：ODE 与 Flow Matching 直觉",
+                  "bullets": [
+                    "残差更新 x_{t+1} = x_t + f_θ(x_t) 是常微分方程 dx/dt = v_θ(x, t) 的一阶显式欧拉步进。",
+                    "流匹配（Flow Matching）直接回归沿直线插值路径 x_t = (1-t)x_0 + t x_1 的速度场 u_t = x_1 - x_0，相比弯曲的随机扩散轨迹，可用极少 ODE 积分步数生成高质量图像与视频。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1-3-prob-stats",
+          "code": "1.3",
+          "title": "概率论、数理统计与随机过程",
+          "description": "分布族与方差传播、变分推断 ELBO、蒙特卡洛重要性采样、MDP/SDE 与统计评测检验",
+          "chapters": [
+            {
+              "id": "prob-sampling-inference",
+              "title": "分布族、变分推断（ELBO）、重要性采样与马尔可夫随机过程",
+              "tag": "1.3 概率统计",
+              "readingTime": "14 min",
+              "summary": "从自回归条件概率链式法则到变分下界与强化学习离策略轨迹复用，概率与统计为不确定性建模、初始化方差守恒、采样解码与科学评测提供了严密框架。",
+              "keyPoints": [
+                "极大似然估计（MLE）在引入参数先验后演变为最大后验估计（MAP，如零均值高斯先验对应 L2 权重衰减，拉普拉斯先验对应 L1 稀疏约束）",
+                "方差传播定律与中心极限定理直接推导出 Xavier / Kaiming / μP 初始化缩放因子，确保前向激活与反向梯度在百层网络中保持 O(1) 方差",
+                "Jensen 不等式导出证据下界 ELBO：log p(x) ≥ E_q[log p(x|z)] - D_KL(q(z|x) || p(z))，统一了 EM、VAE 与扩散模型的训练目标",
+                "重要性采样（Importance Sampling）用概率比 p(x)/q(x) 修正分布偏移，配合 Baseline 减方差构成 PPO / GRPO 离策略更新的数学根基"
+              ],
+              "sections": [
+                {
+                  "heading": "蒙特卡洛估计、重参数化与离策略似然比裁剪",
+                  "paragraphs": [
+                    "当梯度需要穿过随机采样节点（如 VAE 隐变量 z ~ N(μ, σ²) 或离散动作采样）时，可通过重参数化（z = μ + σ ⊙ ε）或 Gumbel-Softmax 将随机性移出计算图路径；而在强化学习无法重参数化环境奖励时，则依赖得分函数估计（REINFORCE）与重要性采样比。",
+                    "在大模型 RL 中，为在一批旧策略 π_old 采样的长思维链轨迹上复用多次更新，需在对数空间计算重要性权重 r_t(θ) = exp(log π_θ - log π_old) 并裁剪防方差爆炸。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "对数空间计算重要性采样比（防止长序列连乘下溢）",
+                    "snippet": "ratio = torch.exp(log_prob_new - log_prob_old)\nclipped_ratio = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps)\nloss = -torch.min(ratio * advantage, clipped_ratio * advantage).mean()"
+                  }
+                },
+                {
+                  "heading": "马尔可夫决策（MDP）、扩散 SDE 与基准统计检验",
+                  "bullets": [
+                    "MDP 与 Bellman 方程将长期累积回报拆解为即时奖励与折现后继价值之和，是 Value Model、GAE 优势估计与轨迹规划的根基。",
+                    "扩散前向加噪可视为向标准高斯收敛的随机微分方程（SDE），反向生成则是学习得分函数 ∇_x log p_t(x) 的逆时去噪。",
+                    "评测显著性与校准：在小样本评测集上对比两个模型得分，必须使用配对检验（如 McNemar / Bootstrap 置信区间）确认涨点非随机噪声，并用 ECE 衡量置信度校准质量；解码阶段则通过 Temperature、Top-k 与 Top-p（Nucleus）控制采样熵。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1-4-optimization",
+          "code": "1.4",
+          "title": "最优化理论",
+          "description": "凸优化与 KKT 对偶（DPO 推导）、一阶自适应与矩阵正交化优化器、高维非凸动力学",
+          "chapters": [
+            {
+              "id": "calc-autodiff-optimizers",
+              "title": "凸优化对偶、一阶自适应优化器（AdamW / Muon）与高维非凸动力学",
+              "tag": "1.4 最优化",
+              "readingTime": "14 min",
+              "summary": "理解约束优化与拉格朗日对偶如何直接导出 DPO，算清自适应优化器的显存账本，并掌握高维非凸损失地形下的动量、曲率预处理与学习率调度机理。",
+              "keyPoints": [
+                "拉格朗日乘子与 KKT 条件不仅解释 SVM 对偶问题，更直接给出带 KL 惩罚的 RLHF 闭式最优策略 π*(y|x) ∝ π_ref(y|x)·exp(r(x,y)/β)，从而导出无需 Reward Model 的 DPO 损失",
+                "梯度下降收敛速率受目标函数 Lipschitz 光滑常数 L 与条件数 κ = L/μ 控制；病态峡谷地形下，动量与自适应步长可大幅抑制震荡",
+                "AdamW 解耦权重衰减修复了自适应分母缩放 L2 正则的失衡问题；二阶近似与矩阵正交化思想（Shampoo / Muon）利用 Newton-Schulz 迭代平衡各奇异方向更新步长",
+                "高维非凸空间中鞍点远多于糟糕局部极小值；Warmup 稳定初期方差，Cosine / WSD 衰减则引导参数落入泛化更好的平坦极小值（Flat Minima）"
+              ],
+              "sections": [
+                {
+                  "heading": "训练状态显存账本与 Muon 正交化直觉",
+                  "paragraphs": [
+                    "优化器不仅决定收敛快慢，也直接决定分布式训练的显存上限。相比逐元素归一化的一阶 AdamW，针对二维权重矩阵的 Muon 优化器将动量矩阵 G 近似投影到最近的正交矩阵（U Vᵀ），令所有奇异方向以均衡步长推进，在同等算力下常呈现更优的 Scaling 效率。"
+                  ],
+                  "callout": {
+                    "type": "important",
+                    "title": "BF16 + FP32 AdamW 静态显存公式（16Ψ Bytes）",
+                    "text": "参数 BF16 (2B) + 梯度 BF16 (2B) + FP32 主权重 (4B) + 一阶矩 m (4B) + 二阶矩 v (4B) = 16 Bytes/参数。理解这一账本是设计 ZeRO-1/2/3 分片与 Distributed Optimizer 的直接出发点。"
+                  }
+                },
+                {
+                  "heading": "Newton-Schulz 矩阵正交化迭代（无 SVD 的 GPU 友好实现）",
+                  "code": {
+                    "lang": "python",
+                    "label": "五步 Newton-Schulz 迭代近似求梯度矩阵极因子 U Vᵀ",
+                    "snippet": "def newton_schulz_orthogonalize(G, steps=5, eps=1e-7):\n    # 将二维动量梯度归一化后通过纯矩阵乘逼近正交矩阵，避免昂贵的 SVD\n    X = G.bfloat16()\n    X = X / (X.norm() + eps)\n    a, b, c = 3.4445, -4.7750, 2.0315\n    for _ in range(steps):\n        A = X @ X.T\n        X = a * X + (b * A + c * (A @ A)) @ X\n    return X"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1-5-information-theory",
+          "code": "1.5",
+          "title": "信息论与编码基础",
+          "description": "香农熵与无损压缩、前后向 KL 散度不对称性、互信息（InfoNCE）与率失真量化界",
+          "chapters": [
+            {
+              "id": "info-entropy-kl",
+              "title": "香农熵、前后向 KL 散度、互信息（InfoNCE）与率失真界",
+              "tag": "1.5 信息论",
+              "readingTime": "11 min",
+              "summary": "语言建模与数据压缩本质等价。从交叉熵损失、对比学习互信息下界到知识蒸馏散度选择，信息论决定了模型分布如何逼近真实世界分布。",
+              "keyPoints": [
+                "交叉熵 H(P, Q) = H(P) + D_KL(P || Q)；最小化预训练 Cross-Entropy 等价于最小化真实分布到模型分布的 KL 散度，也是算术编码平均码长的理论上界",
+                "KL 散度不对称：前向 KL D_KL(P || Q) 具零规避（Mode-covering）倾向，反向 KL D_KL(Q || P) 具峰锁定（Mode-seeking）倾向",
+                "互信息 I(X; Y) 衡量两随机变量共享的信息量；数据处理不等式表明任何变换都不会凭空增加信息；对比学习 InfoNCE 损失本质是最大化互信息变分下界",
+                "率失真理论（Rate-Distortion）给出给定比特率下的最小重构失真界，解释了为何权重与激活中的少数异常值（Outliers）主导低比特量化误差"
+              ],
+              "sections": [
+                {
+                  "heading": "为什么小模型蒸馏与 RLHF 更偏爱反向 KL 或混合散度？",
+                  "paragraphs": [
+                    "当学生模型容量小于教师模型时，前向 KL 强迫学生在教师所有非零概率区域都分配质量，结果往往把概率摊平在低质量中间带（导致生成胡言乱语）；反向 KL 则惩罚学生在教师低概率区乱出词，允许学生集中容量锁定教师最高置信度的主峰，生成结果更锐利准确。"
+                  ]
+                },
+                {
+                  "heading": "散度家族对比：KL / JS / Wasserstein 距离",
+                  "bullets": [
+                    "当两个分布支撑集（Support）几乎不重叠时，KL 散度趋于无穷、JS 散度饱和为常数 log 2，导致梯度消失。",
+                    "Wasserstein 距离（最优传输/推土机距离）度量把一个分布“搬运”成另一个分布的最小代价，即使支撑集不重合仍能提供平滑梯度，广泛应用于生成模型与分布对齐分析。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1-6-numerical-analysis",
+          "code": "1.6",
+          "title": "数值分析与计算机算术",
+          "description": "IEEE 754 浮点谱系、病态条件数、Log-Sum-Exp 与 Online Softmax、低比特量化误差建模",
+          "chapters": [
+            {
+              "id": "num-floating-quant",
+              "title": "IEEE 754 浮点谱系、Online Softmax 与低比特量化数学",
+              "tag": "1.6 数值分析",
+              "readingTime": "13 min",
+              "summary": "实数域上等价的公式，在有限比特浮点硬件上可能天差地别。深入浮点编码、舍入误差、Online Softmax 递推与仿射量化误差模型，直接打通混合精度训练、FlashAttention 与低比特推理。",
+              "keyPoints": [
+                "浮点格式核心权衡：指数位决定动态范围（防上溢/下溢），尾数位决定相对精度（防大数吃小数）；累加归约与主权重更新必须保持 FP32 精度",
+                "矩阵条件数 κ(A) = σ_max / σ_min 衡量输入微小扰动被放大的最坏倍数，病态系统必须借助正则化、归一化或更高精度稳定求解",
+                "Log-Sum-Exp 防止 Softmax 指数溢出；Online Softmax 利用在线最大值重缩放（Rescaling）单趟分块计算归一化因子，是 FlashAttention IO-Aware 算法的数学基石",
+                "对称/非对称仿射量化将浮点映射到离散整数格点，量化噪声方差与动态范围平方成正比，因而分组量化（Group-wise）与通道平滑（SmoothQuant / AWQ）能成倍压低误差"
+              ],
+              "sections": [
+                {
+                  "heading": "浮点表示谱系（FP32 / BF16 / FP16 / FP8）对比",
+                  "bullets": [
+                    "FP32（1 符号 + 8 指数 + 23 尾数）：约 7 位有效十进制精度，训练主权重与归约累加的黄金标准。",
+                    "BF16（1 + 8 + 7）：动态范围完全对齐 FP32，几乎不触发梯度上溢，已成为大模型训练默认格式，但尾数仅 7 位，微梯度直接累加容易丢失。",
+                    "FP16（1 + 5 + 10）：尾数比 BF16 更细，但最大值仅 65504，反向梯度极易上溢为 Inf，必须配合动态 Loss Scaling。",
+                    "FP8（E4M3 用于前向权重与激活，E5M2 用于动态范围更大的梯度）：需配合细粒度 Block/Tile 级动态缩放因子（如 DeepSeek-V3 分块量化策略）防止精度坍塌。"
+                  ]
+                },
+                {
+                  "heading": "Online Softmax：FlashAttention 分块融合的核心递推公式",
+                  "paragraphs": [
+                    "传统 Softmax 需要先扫一遍整行求全局最大值 m，再扫一遍求指数和 l，最后扫第三遍做除法。Online Softmax 在流式读入第 j 块分块得分 S_j 时，实时维护局部最大值 m_new = max(m_old, max(S_j))，并用修正系数 exp(m_old - m_new) 对历史累加和与输出加权和原地重缩放，彻底消除 HBM 中 O(N²) 注意力矩阵的读写。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "分块 Online Softmax 与输出加权累加递推（FlashAttention 数学原型）",
+                    "snippet": "import torch\n\ndef online_attention_blockwise(q, K_blocks, V_blocks):\n    # q: [d], K_blocks/V_blocks: list of [B, d]\n    m = torch.tensor(-float(\"inf\"))\n    l = torch.tensor(0.0)\n    o = torch.zeros_like(q)\n    scale = q.shape[-1] ** -0.5\n\n    for K_j, V_j in zip(K_blocks, V_blocks):\n        scores = (K_j @ q) * scale              # [B]\n        m_block = scores.max()\n        m_new = torch.maximum(m, m_block)\n\n        alpha = torch.exp(m - m_new)            # 历史状态重缩放系数\n        p_j = torch.exp(scores - m_new)         # 当前块未归一化权重\n\n        l_new = l * alpha + p_j.sum()\n        o = o * (l * alpha / l_new) + (p_j @ V_j) / l_new\n        m, l = m_new, l_new\n    return o"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1-7-discrete-graph-algo",
+          "code": "1.7",
+          "title": "离散数学、图论与随机算法",
+          "description": "DAG 拓扑与最小割优化、局部敏感哈希（MinHash/LSH）、概率数据结构与集合通信复杂度",
+          "chapters": [
+            {
+              "id": "discrete-graph-hashing",
+              "title": "计算图拓扑与最小割、局部敏感哈希（LSH）与集合通信复杂度",
+              "tag": "1.7 离散与图论",
+              "readingTime": "12 min",
+              "summary": "从深度学习编译器的有向无环图调度，到 PB 级预训练语料的亚线性模糊去重，再到千卡集群集合通信带宽下界，离散数学与随机算法是 AI 系统规模化的隐形骨架。",
+              "keyPoints": [
+                "有向无环图（DAG）与拓扑排序决定计算图算子执行序及反向自动微分逆序；图划分与最小割（Min-Cut）算法自动搜索最优激活重计算与流水线切分边界",
+                "近邻图与小世界网络（HNSW）以多层导航图实现高维向量的 O(log N) 近似最近邻检索，支撑 RAG 与推荐系统召回",
+                "MinHash 满足核心概率恒等式 Pr[h_min(A) = h_min(B)] = Jaccard(A, B)；配合 LSH 分带（b bands × r rows）可将碰撞概率塑形为陡峭 S 曲线 1 - (1 - s^r)^b，实现亿级文档高速去重",
+                "集合通信复杂度建模：P 张卡执行 Ring AllReduce 每卡收发总数据量为 2(P-1)/P · M，趋近带宽最优但延迟随 P 线性增长；Tree 算法将延迟降至 O(log P)"
+              ],
+              "sections": [
+                {
+                  "heading": "MinHash LSH 阈值曲线与 Bloom Filter 误判率",
+                  "paragraphs": [
+                    "在 PB 级数据清洗管线中，对 N 篇文档做两两 Jaccard 相似度比对需要 O(N²) 代价。利用 LSH 将签名划分为 b 个带、每带 r 个哈希值，两篇真实相似度为 s 的文档至少在一个带完全碰撞的概率为 P(s) = 1 - (1 - s^r)^b，拐点阈值近似位于 (1/b)^(1/r)，可在接近线性时间内召回近似重复文档。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "计算 MinHash LSH (b, r) 参数对应的召回概率与阈值拐点",
+                    "snippet": "def lsh_collision_prob(jaccard_s: float, bands_b: int, rows_r: int) -> float:\n    return 1.0 - (1.0 - jaccard_s ** rows_r) ** bands_b\n\n# 例：128 维 MinHash 签名拆为 b=16 带 × r=8 行，拐点阈值 ≈ (1/16)^(1/8) ≈ 0.707\nfor s in [0.4, 0.6, 0.7, 0.8, 0.9]:\n    print(f\"s={s:.1f} -> P(candidate)={lsh_collision_prob(s, 16, 8):.4f}\")"
+                  }
+                },
+                {
+                  "heading": "图算法在 AI 编译器与分布式并行中的落点",
+                  "bullets": [
+                    "TorchInductor / XLA 的算子融合本质是对计算图做受访存与依赖约束的子图合并，消除中间张量回写 HBM。",
+                    "最小割重计算（Min-Cut Activation Checkpointing）：以算子重算 FLOPs 与激活显存占用为边权，自动切出兼顾速度与显存的最优重算边界。",
+                    "Bloom Filter 用 k 个独立哈希映射至 m 位数组，插入 n 个元素后的假阳性率约为 (1 - e^(-kn/m))^k，以极小内存完成精确去重与缓存过滤。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1-8-signal-fourier",
+          "code": "1.8",
+          "title": "信号处理与傅里叶分析",
+          "description": "DFT/FFT 与卷积定理、采样定理、RoPE 复平面多频旋转、频谱偏置与滤波器数学",
+          "chapters": [
+            {
+              "id": "signal-fourier-rope",
+              "title": "傅里叶变换（DFT/FFT）、卷积定理、复数旋转（RoPE）与频域建模",
+              "tag": "1.8 信号与傅里叶",
+              "readingTime": "12 min",
+              "summary": "把序列与图像从时域/空域映射到频域，不仅能用 FFT 将长序列卷积复杂度从 O(N²) 降至 O(N log N)，更是深刻理解 RoPE 长上下文外推、语音视觉特征与硬件滤波器的核心视角。",
+              "keyPoints": [
+                "离散傅里叶变换（DFT）将信号分解为正交复指数基的线性组合；FFT 利用单位根对称性与分治策略将复杂度从 O(N²) 降至 O(N log N)",
+                "卷积定理（时域循环卷积 ⟺ 频域逐点相乘）支撑超长卷积网络与状态空间模型（SSM / Mamba 线性时不变核）的高效并行训练",
+                "RoPE 将 Query/Key 两两维视作复平面向量按多档角频率 θ_i = base^(-2i/d) 旋转；长上下文扩展（NTK-Aware / YaRN）本质是对高频与低频分量做分频段波长插值",
+                "神经网络存在频谱偏置（Spectral Bias，天然先拟合低频后拟合高频）；向 05 硬件方向延伸时，拉普拉斯变换与 Z 变换是连续/离散滤波器与稳定性分析的统一语言"
+              ],
+              "sections": [
+                {
+                  "heading": "用卷积定理实现 O(N log N) 长序列卷积与 RoPE 复数视角",
+                  "paragraphs": [
+                    "在复数表示下，位置 m 的特征向量 q_m 旋转 mθ 后与位置 n 的 k_n 取实部内积 Re⟨q_m e^{imθ}, k_n e^{inθ}⟩ = Re⟨q_m, k_n e^{i(n-m)θ}⟩，绝对位置自然相消为纯相对位置 (n - m)。低频维度旋转极慢、负责捕捉长程语义依赖，高频维度旋转极快、负责局部精确对齐——这解释了为何直接均匀线性插值会摧毁局部高频分辨率，而 YaRN 必须按波长分段缩放。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "基于 rFFT 的 O(N log N) 因果长卷积与复数形式 RoPE",
+                    "snippet": "import torch\n\n# 1. 利用卷积定理在频域完成 O(N log N) 因果长卷积\ndef fft_causal_conv1d(u, k):\n    # u, k: [batch, seq_len]\n    L = u.size(-1)\n    fft_len = 2 * L\n    y = torch.fft.irfft(torch.fft.rfft(u, n=fft_len) * torch.fft.rfft(k, n=fft_len), n=fft_len)\n    return y[..., :L]\n\n# 2. 复数乘法一行实现 RoPE 旋转位置编码\ndef apply_rope_complex(x, freqs_cis):\n    # x: [..., head_dim], freqs_cis: exp(i * m * theta)\n    x_complex = torch.view_as_complex(x.float().reshape(*x.shape[:-1], -1, 2))\n    return torch.view_as_real(x_complex * freqs_cis).flatten(-2).type_as(x)"
+                  }
+                },
+                {
+                  "heading": "采样定理与面向硬件工程的频域衔接",
+                  "bullets": [
+                    "Nyquist–Shannon 采样定理指出采样频率必须大于信号最高频率的 2 倍，否则发生频谱混叠（Aliasing）；视觉下采样池化与音频梅尔频谱前端都受此规律约束。",
+                    "离散时间 LTI 系统（如数字滤波器与 SSM 离散化）的稳定性取决于 Z 平面极点是否全部位于单位圆内（|z| < 1），这与循环模型隐状态不发生指数爆炸的条件完全一致。"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "machine-learning",
+      "number": "02",
+      "title": "机器学习",
+      "shortTitle": "机器学习",
+      "badge": "Machine Learning",
+      "accent": "#10b981",
+      "summary": "从经典统计学习、树模型与无监督表征出发，系统贯通现代泛化理论、深度学习核心架构（Transformer / MoE / Diffusion）以及强化学习序列决策体系。",
+      "subtracks": [
+        {
+          "id": "2-1-supervised-trees",
+          "code": "2.1",
+          "title": "经典监督学习与树模型工程",
+          "description": "广义线性模型、核方法、近似最近邻检索（ANN）与梯度提升决策树（GBDT）",
+          "chapters": [
+            {
+              "id": "ml-trees-ann",
+              "title": "线性模型、GBDT 二阶提升与向量最近邻检索",
+              "tag": "2.1 监督学习",
+              "readingTime": "11 min",
+              "summary": "在表格建模、快速语料质量分类器（FastText/LightGBM）与 RAG 向量数据库底层（HNSW/IVF-PQ）中，经典机器学习算法依然是工业界性能基石。",
+              "keyPoints": [
+                "XGBoost / LightGBM 利用损失函数二阶泰勒展开（一阶梯度 g_i 与二阶海森 h_i）精确推导最优树节点分裂增益",
+                "HNSW（分层可导航小世界图）与乘积量化（PQ）实现亿级高维 Embedding 毫秒级近似最近邻召回",
+                "类别极度不平衡场景下重点关注 PR-AUC、排序指标 NDCG 与概率校准，而非整体准确率"
+              ],
+              "sections": [
+                {
+                  "heading": "GBDT 分裂增益与结构化数据优势",
+                  "paragraphs": [
+                    "对于异构缺失值多、特征尺度差异悬殊的表格数据，决策树天然具备单调变换不变性与高阶离散特征组合能力；LightGBM 进一步引入直方图分桶（Histogram）与单边梯度采样（GOSS），将训练速度提升数倍。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "2-2-unsupervised-contrastive",
+          "code": "2.2",
+          "title": "无监督、表征与对比学习",
+          "description": "聚类算法、EM 期望最大化、流形降维与跨模态对比表征（InfoNCE / CLIP）",
+          "chapters": [
+            {
+              "id": "ml-representation-clip",
+              "title": "聚类采样、流形降维与自监督对比学习（InfoNCE）",
+              "tag": "2.2 表征学习",
+              "readingTime": "11 min",
+              "summary": "无标注数据蕴含海量结构信息。掌握 K-Means 大规模语料均衡聚类、UMAP 可视化诊断以及连接视觉与语言的对比学习范式。",
+              "keyPoints": [
+                "层次 K-Means 在数据工程中被广泛用于对百亿文档做语义分簇与去偏均衡采样（如自监督特征聚类去重）",
+                "InfoNCE 损失函数从最大化正样本对互信息下界导出，温度系数 τ 直接控制特征在超球面上的均匀度（Uniformity）与对齐度（Alignment）",
+                "CLIP / SigLIP 双塔对比预训练为多模态大模型提供了通用视觉编码器底座"
+              ],
+              "sections": [
+                {
+                  "heading": "从 InfoNCE 到 SigLIP：消除超大全局 Batch Softmax 依赖",
+                  "paragraphs": [
+                    "标准 CLIP 需要在数万 Global Batch 上做跨卡 All-Gather 计算行列双向 Softmax；SigLIP 将其改造为成对 Sigmoid 二分类损失，在更小批次与分布式通信开销下实现了更优的图文表征质量。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "2-3-learning-theory",
+          "code": "2.3",
+          "title": "统计学习理论与现代泛化机制",
+          "description": "偏差-方差分解、过参数化双下降曲线、Scaling Laws 与 μP 超参迁移",
+          "chapters": [
+            {
+              "id": "ml-generalization-scaling",
+              "title": "双下降现象、神经缩放定律（Scaling Laws）与 μP 参数化",
+              "tag": "2.3 泛化与缩放",
+              "readingTime": "12 min",
+              "summary": "解释为什么千亿参数模型没有简单死记硬背，并利用幂律缩放公式在投入百万美元算力前精确预测最终 Loss 与下游表现。",
+              "keyPoints": [
+                "双下降曲线（Double Descent）：跨越插值阈值后，过参数化配合随机梯度隐式正则使泛化误差再次持续下降",
+                "算力最优缩放（Chinchilla：N 与 D 等比例扩展）vs 推理最优缩放（Inference-Optimal：用超量高质量 Token 充分训练中小模型以摊薄线上推理成本）",
+                "μP（Maximal Update Parametrization）：按层宽度缩放初始化方差与学习率，使小代理模型搜索到的最优超参可直接零样本迁移至百倍大模型"
+              ],
+              "sections": [
+                {
+                  "heading": "Scaling Law 工程预估工作流",
+                  "bullets": [
+                    "固定架构配方，在 50M、150M、400M、1B 四个算力档位跑完完整退火周期，拟合幂律曲线 L(C) = A · C^{-α} + L_∞。",
+                    "若新架构或新数据配方改变了指数斜率 α（而非仅平移截距），说明其在更大规模下具备复利优势。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "2-4-deep-architectures",
+          "code": "2.4",
+          "title": "深度学习与现代基础架构",
+          "description": "归一化/激活演进、Transformer 注意力家族（GQA/MLA/MoE）与扩散/流匹配模型",
+          "chapters": [
+            {
+              "id": "dl-transformer-moe-diffusion",
+              "title": "Pre-Norm + SwiGLU、注意力演进（GQA/MLA）、MoE 与生成式范式对比",
+              "tag": "2.4 现代架构",
+              "readingTime": "16 min",
+              "summary": "系统拆解现代基座模型的标准积木：残差流稳定性、KV Cache 驱动的注意力演进、旋转位置编码外推、稀疏混合专家以及自回归与流匹配生成范式。",
+              "keyPoints": [
+                "现代 Transformer 标配：Pre-RMSNorm + QK-Norm（防高学习率 Logits 爆炸）+ RoPE 旋转位置编码 + SwiGLU 门控前馈层",
+                "注意力演进主线（MHA → MQA → GQA → MLA）：核心目标是在不牺牲表达力的前提下大幅压缩推理 KV Cache 带宽压力",
+                "稀疏 MoE（Fine-grained Experts + Shared Experts + 无辅助损失动态偏置负载均衡）：解耦总参数容量与单 Token 激活算力",
+                "生成式双雄：离散序列自回归（AR）擅长逻辑推理与符号建模，连续空间流匹配/扩散（Flow Matching / DiT）主导高保真图像视频生成"
+              ],
+              "sections": [
+                {
+                  "heading": "Transformer 单层参数量与 KV Cache 速算公式",
+                  "code": {
+                    "lang": "python",
+                    "label": "GQA + SwiGLU 架构单层参数与 KV Cache 核算",
+                    "snippet": "# 设隐藏维 d, Q头数 n_q, KV头数 n_kv, 头维 d_h = d // n_q, FFN中间维 d_ff\n# 1) Attention 参数量 = d * (n_q * d_h) + 2 * d * (n_kv * d_h) + (n_q * d_h) * d\n# 2) SwiGLU FFN 参数量 = 3 * d * d_ff   (通常 d_ff ≈ 8/3 * d 对齐 256 倍数)\n# 3) 单 Token 单层 KV Cache 字节数 (BF16) = 2 (K和V) * n_kv * d_h * 2 Bytes"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "2-5-reinforcement-learning",
+          "code": "2.5",
+          "title": "强化学习与序列决策",
+          "description": "MDP 与贝尔曼方程、策略梯度、GAE 优势估计、PPO 与蒙特卡洛树搜索",
+          "chapters": [
+            {
+              "id": "rl-mdp-ppo-mcts",
+              "title": "从马尔可夫决策过程到 PPO 信任域优化与树搜索",
+              "tag": "2.5 强化学习",
+              "readingTime": "13 min",
+              "summary": "建立智能体与环境交互的严密决策框架，掌握方差-偏差可控的广义优势估计（GAE）与策略稳定性约束，衔接大模型推理强化学习。",
+              "keyPoints": [
+                "优势函数 A(s,a) = Q(s,a) - V(s) 度量当前动作相比平均水平好多少，显著降低策略梯度估计方差",
+                "GAE(λ) 通过指数加权多步 TD 残差 δ_t = r_t + γV(s_{t+1}) - V(s_t) 平滑权衡偏差与方差",
+                "PPO 通过截断似然比防止单步策略突变崩溃；GRPO 进一步用同题组内采样均值标准差归一化替代独立 Critic 网络"
+              ],
+              "sections": [
+                {
+                  "heading": "奖励设计、信用分配与探索-利用权衡",
+                  "paragraphs": [
+                    "在长视距决策任务中，结果奖励（Outcome Reward）极度稀疏且诚实，过程奖励（Process Reward）稠密但易被策略钻漏洞（Reward Hacking）。加入熵正则项或高温采样维持早期探索广度，是防止策略过早坍缩到次优局部解的关键。"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-software",
+      "number": "03",
+      "title": "AI 软件方向",
+      "shortTitle": "AI 软件方向",
+      "badge": "AI Software & Infra",
+      "accent": "#8b5cf6",
+      "summary": "覆盖工业界五大核心软件工程方向：AI 模型基础全流程（预训练/后训练/评测）、AI Infra（系统底座/分布式训练/推理）、大规模数据工程、多模态模型工程（视觉/语音/视频生成/全模态）与 AI Agent 上下文系统。",
+      "subtracks": [
+        {
+          "id": "3-1-model-lifecycle",
+          "code": "3.1",
+          "title": "AI 模型基础全流程知识",
+          "description": "分词器与大规模预训练、CPT/SFT 微调、DPO/PPO/RLVR 后训练对齐、蒸馏评测与 Agent 衔接",
+          "chapters": [
+            {
+              "id": "sw-pretraining-pipeline",
+              "title": "预训练工程：Tokenizer 设计、三阶段课程学习与训练稳定性",
+              "tag": "3.1 模型全流程",
+              "readingTime": "15 min",
+              "summary": "从零打造高素质基座模型（Base Model）的完整闭环：词表压缩率与数字切分设计、WSD 学习率调度、长上下文扩展与退火阶段提分实战。",
+              "keyPoints": [
+                "Byte-level BPE 词表工程：兼顾多语言编码效率（Fertility）、单数字切分与后训练特殊控制符（如 <|im_start|>、<|thought|>）预留",
+                "三阶段预训练：海量网页稳定期 -> RoPE ABF/YaRN 长上下文扩展期（4K→32K→128K）-> 高质量知识与合成推理数据退火期（Annealing）",
+                "稳定性治理：监控全局 Grad Norm 与 Attention 最大 Logits，配置坏批次自动跳过与分钟级异步 Checkpoint"
+              ],
+              "sections": [
+                {
+                  "heading": "Warmup-Stable-Decay（WSD）调度器为什么取代传统 Cosine？",
+                  "paragraphs": [
+                    "传统 Cosine 调度必须提前固定总 Token 预算；WSD 在长平台期保持恒定学习率，既支持无限续训，又能随时切出检查点在最后 5%~10% 步数内快速衰减学习率并注入精选教材、代码与数学退火语料，低成本验证不同数据配方并大幅跃升推理指标。"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sw-posttraining-alignment",
+              "title": "后训练与评测全栈：SFT、DPO、GRPO/RLVR 慢思考与去污评测",
+              "tag": "3.1 模型全流程",
+              "readingTime": "16 min",
+              "summary": "系统掌握监督微调掩码规范、离线偏好优化与在线强化学习的边界，以及驱动推理模型自我反思涌现的可验证奖励强化学习（RLVR）。",
+              "keyPoints": [
+                "SFT 黄金法则：少量极高质量示范优于海量平庸样本；Sequence Packing 必须配合 Block-diagonal Attention Mask 严防跨样本污染",
+                "DPO vs PPO/GRPO：离线 DPO 实现简洁但易受策略分布外（OOD）退化困扰；在线 GRPO 结合组内采样归一化成为强推理模型主力方案",
+                "RLVR（可验证奖励强化学习）：使用代码单元测试沙箱、数学符号验证器提供零噪声客观奖励，激发自我验证与回溯长思维链",
+                "全链路评测与应用衔接：静态基准严格 n-gram/语义去污、Arena 盲测偏置修正，并原生训练 Function Calling / RAG 引用忠实度"
+              ],
+              "sections": [
+                {
+                  "heading": "SFT 指令微调与 GRPO 在线强化核心代码直觉",
+                  "code": {
+                    "lang": "python",
+                    "label": "GRPO 组内相对优势归一化（无需独立 Value 模型）",
+                    "snippet": "# 对每个 Prompt 采样 G 条回复，由验证器或 RM 打分 rewards: [batch_prompts, G]\nmean_r = rewards.mean(dim=-1, keepdim=True)\nstd_r  = rewards.std(dim=-1, keepdim=True) + 1e-6\ngroup_advantages = (rewards - mean_r) / std_r  # 广播至每条回复的各个生成 Token"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "3-2-ai-infra",
+          "code": "3.2",
+          "title": "AI Infra（系统底座、训练系统与推理引擎）",
+          "description": "体系结构 Roofline 与 Linux 零拷贝 I/O、PyTorch 编译栈、五维分布式并行训练与高性能推理",
+          "chapters": [
+            {
+              "id": "sys-arch-os-net",
+              "title": "计算机体系结构、操作系统 I/O 与计算图底层基础",
+              "tag": "3.2 AI Infra",
+              "readingTime": "14 min",
+              "summary": "打通 AI Infra 工程师必备的 CS 底层内功：Roofline 算术强度模型、NUMA 亲和性、mmap/Pinned Memory 数据通路、内核旁路网络与计算图优化。",
+              "keyPoints": [
+                "Roofline 模型：算术强度（FLOPs/Byte）小于硬件拐点时受限于显存带宽（如 Decode 与逐元素算子），大于拐点时受限于峰值算力（如大矩阵乘）",
+                "Linux 内存通路：Safetensors 利用 mmap 按需缺页映射实现秒级零拷贝加载；Pinned Memory 支撑主机到 GPU 异步 DMA 直传",
+                "图论在 AI 编译器中的应用：拓扑排序决定算子执行序，最小割算法（Min-Cut）自动搜索最优激活重计算与流水线切分边界"
+              ],
+              "sections": [
+                {
+                  "heading": "CPU-GPU 协同数据加载链路剖析",
+                  "bullets": [
+                    "普通内存传输：磁盘 -> OS Page Cache -> 用户态分页内存 -> 驱动临时 Pinned Buffer -> PCIe DMA -> GPU HBM。",
+                    "高性能训练链路：NVMe SSD -> 多进程 Worker 解码 -> Pinned Memory 环形队列 -> 独立 CUDA Copy Stream（non_blocking=True）与计算流完全重叠；极致场景采用 GPUDirect Storage（GDS）直入显存。",
+                    "NUMA 绑定：双路服务器务必将每个 GPU 训练进程通过 numactl 绑定至同侧 PCIe Root Complex 归属的 CPU 核心与本地内存通道。"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "infra-distributed-training",
+              "title": "分布式训练与编译优化：ZeRO/FSDP、TP/PP/SP/EP 与 MFU 调优",
+              "tag": "3.2 AI Infra",
+              "readingTime": "16 min",
+              "summary": "拆解千卡集群多维并行排布法则，深入理解通信-计算重叠（Overlap）、选择性激活重计算、TorchCompile 图捕获与慢节点容错治理。",
+              "keyPoints": [
+                "ZeRO-1/2/3 与 FSDP2：将优化器状态、梯度与参数分片到数据并行域，通过异步 Prefetch All-Gather 隐藏通信耗时",
+                "多维并行拓扑铁律：高通信频次的 TP（张量并行）严格限制在单机 NVLink 域内；低频点对点的 PP（1F1B / DualPipe 零气泡流水）跨机扩展",
+                "长序列与稀疏并行：Context Parallelism（Ring Attention / DeepSpeed Ulysses）切分超长序列激活；Expert Parallelism（EP）利用 All-to-All 调度 MoE 专家",
+                "用 MFU（Model FLOPs Utilization）而非 nvidia-smi 评估真实算力效率，结合 TorchInductor 自动融合访存密集小算子"
+              ],
+              "sections": [
+                {
+                  "heading": "千卡集群并行组合选型参考",
+                  "bullets": [
+                    "7B ~ 14B 稠密模型（≤ 64 卡）：优先使用 FSDP2 / ZeRO-2 + FlashAttention + 选择性重计算，避免开启跨卡 TP 带来的额外同步阻塞。",
+                    "70B+ 稠密模型（百卡至千卡）：典型采用 TP=8（机内 NVLink）× PP=4~8（跨机 IB/RoCE）× DP/ZeRO-1，并开启 Distributed Optimizer。",
+                    "数百 B 级 MoE 模型：引入 EP（专家并行）与计算-AllToAll 双流微批次掩盖（如 DualPipe 双向交织流水）。"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "infra-inference-serving",
+              "title": "高性能推理系统：PagedAttention、PD 分离、量化与训推协同底座",
+              "tag": "3.2 AI Infra",
+              "readingTime": "16 min",
+              "summary": "从单请求首字延迟（TTFT）与吐字间隔（TPOT）约束出发，构建高有效吞吐（Goodput）生产级推理服务与 RL 高速采样底座。",
+              "keyPoints": [
+                "PagedAttention 分页管理彻底消除 KV Cache 显存碎片；RadixAttention 基于前缀树自动跨请求复用多轮对话与公共 System Prompt 缓存",
+                "Prefill-Decode（PD）分离架构：将算力密集型 Prefill 节点与带宽密集型 Decode 节点解耦扩缩容，通过 RDMA 高速直传 KV Cache，消除长文本排队抖动",
+                "无损/微损加速：投机采样（Speculative Decoding / MTP 多 Token 预测）一次前向验证多个候选词；AWQ（W4A16）与硬件原生 FP8（W8A8）成倍提升吞吐",
+                "RL 训推共卡引擎（veRL / OpenRLHF）：推理阶段唤醒 vLLM 占用显存高速采样，训练阶段释放 KV 池并切回 FSDP/Megatron 原地更新权重"
+              ],
+              "sections": [
+                {
+                  "heading": "生产环境推理压测核心 SLA 指标矩阵",
+                  "callout": {
+                    "type": "tip",
+                    "title": "不要只看总吞吐 TPS，必须盯紧 P99 Goodput",
+                    "text": "在线交互助手通常要求 P95 TTFT < 500ms 且 P95 TPOT < 35ms；离线批量合成数据（Data Synthesis）或 RL Rollout 则完全放宽延迟约束，尽量拉满最大并发 Batch 追求单卡极限总 Token/s。"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "3-3-ai-data",
+          "code": "3.3",
+          "title": "AI 数据工程（采集、清洗、合成与治理）",
+          "description": "多源异构解析、PB 级去重过滤管线、数据配比寻优、合成数据飞轮与断点续训存储",
+          "chapters": [
+            {
+              "id": "data-pipeline-dedup",
+              "title": "PB 级数据清洗管线：高保真解析、三级去重与模型质量分层",
+              "tag": "3.3 AI 数据",
+              "readingTime": "15 min",
+              "summary": "把粗糙嘈杂的原始互联网网页、学术 PDF 与代码仓库锻造为高信息密度训练燃料的标准化工业流水线。",
+              "keyPoints": [
+                "版面与结构保真：网页正文抽取需专门保护 LaTeX 数学公式与 Markdown 代码缩进；扫描版/双栏 PDF 借助视觉文档模型精准还原阅读序与表格",
+                "多级去重体系：精确 Hash 去重 -> MinHash LSH 文档级模糊去重 -> Suffix Array 段落子串去重，显著提升同等 Token 预算下的泛化能力",
+                "模型驱动质量分桶：利用强模型蒸馏轻量打分器（FastText / BGE / 小型 LLM），按教育价值、逻辑严密度对百亿语料分层建索引"
+              ],
+              "sections": [
+                {
+                  "heading": "代码语料专属治理：Repo 级组织与 FIM（Fill-In-the-Middle）",
+                  "paragraphs": [
+                    "优质代码数据不仅要剔除自动生成文件、超大 JSON/CSV 数据块与泄露密钥，还应按仓库依赖图将同一项目下的关联源文件拼接为长序列，并以 50%~70% 比例应用 PSM/SPM 中间补全变换，赋予模型代码补全与跨文件重构能力。"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "data-synthetic-mixing",
+              "title": "数据配比寻优、合成数据（Synthetic Data）飞轮与确定性 DataLoader",
+              "tag": "3.3 AI 数据",
+              "readingTime": "14 min",
+              "summary": "当人类公开高质文本逼近枯竭时，如何科学设计领域配比实验，并通过真实种子改写与沙箱验证器构建可持续进化的合成数据闭环。",
+              "keyPoints": [
+                "科学配比（Data Mixing）：在 1B 级代理模型上开展退火消融或使用 RegMix 自动回归预测最优领域混合权重",
+                "高熵合成数据：结合多样化真实网页片段（Web-to-Textbook）与百万级角色设定（Persona Hub）避免同质化“模型坍缩”，对推理轨迹接入执行器拒绝采样",
+                "存储与流式加载：采用训练态离线 Tokenized 二进制索引（Megatron IndexedDataset / Mosaic Streaming）配合 Stateful DataLoader，确保千卡故障重启后精确到单样本无重复断点续训"
+              ],
+              "sections": [
+                {
+                  "heading": "训练数据防基准污染（Decontamination）底线准则",
+                  "bullets": [
+                    "对所有主流评测集（MMLU、GSM8K、MATH、HumanEval、LiveCodeBench 等）同时执行 13-gram 精确碰撞剔除与 Embedding 余弦相似度筛查，确保离线评估真实反映泛化实力而非题库背诵。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "3-4-multimodal-systems",
+          "code": "3.4",
+          "title": "多模态模型工程（视觉、语音、生成与全模态）",
+          "description": "VLM 动态分辨率与 M-RoPE、全双工语音 Omni、3D VAE + DiT/Flow Matching 生成、统一理解生成架构与 EPD 分离",
+          "chapters": [
+            {
+              "id": "mm-vlm-omni-understanding",
+              "title": "多模态理解与全模态架构（VLM / Omni）：动态分辨率、M-RoPE 与实时音视频交互",
+              "tag": "3.4 多模态工程",
+              "readingTime": "16 min",
+              "summary": "系统拆解现代视觉语言模型（VLM）与端到端全模态（Omni）的工程底座：原生动态分辨率编码、三维旋转位置编码、跨模态三阶段训练以及低延迟全双工语音交互。",
+              "keyPoints": [
+                "视觉编码演进：从固定 224/336 分辨率与 AnyRes 网格切片，演进至原生动态分辨率（NaViT 打包可变长 Patch 序列），彻底保留高分图表、OCR 文档与长宽比细节",
+                "视觉 Token 压缩与时空定位：利用 Pixel Shuffle / 2×2 空间合并将每图 Token 数压缩 4 倍，结合 M-RoPE（多维旋转位置编码，拆分时间 T / 高度 H / 宽度 W 频段）统一建模图文与视频时空关系",
+                "跨模态训练三阶段：仅训 Projector 对齐视觉-语言空间 -> 放开全参进行图文交错、OCR、图表与视频联合预训练 -> 多模态 SFT 与视觉可验证强化学习（Visual RLVR / Bounding Box Grounding）",
+                "全模态与全双工语音（Omni）：音频前端采用连续 Whisper 特征理解 + 离散残差矢量量化（RVQ Codec）合成，通过 Thinker-Talker 双轨流式解码实现毫秒级打断与情绪韵律保持"
+              ],
+              "sections": [
+                {
+                  "heading": "为什么原生动态分辨率 + M-RoPE 成为现代 VLM 标配？",
+                  "paragraphs": [
+                    "早期 VLM 强行将任意长宽比图片缩放到固定正方形，导致细小文字糊成一团、图表坐标彻底失真；AnyRes 切片虽缓解了分辨率瓶颈，却引入了切缝割裂与冗余全局缩略图开销。原生动态分辨率（Native Dynamic Resolution）直接按原始比例将图像切分为可变数量 Patch，经 2×2 局部空间合并（Pixel Shuffle / Patch Merger）压缩后送入 LLM，在显著降低长上下文显存的同时大幅抬升文档 OCR 与 GUI 定位精度。",
+                    "配合多维 M-RoPE，将每个注意力头的维度切分为时间（T）、高度（H）、宽度（W）三组独立频段——纯文本 Token 三组位置 ID 相同（自然退化为 1D-RoPE），图像与视频帧则填入真实三维坐标，让模型原生具备跨帧时序与二维空间相对距离感知。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "2×2 视觉 Token 空间合并（Pixel Shuffle 风格降维）与动态网格校验",
+                    "snippet": "import torch\nimport torch.nn as nn\n\nclass SpatialTokenMerger(nn.Module):\n    \"\"\"将 ViT 输出的 [H_p, W_p, D_v] 按 2x2 邻域合并，Token 数压缩 4x 后投影至 LLM 维度\"\"\"\n    def __init__(self, vit_dim: int, llm_dim: int, merge_size: int = 2):\n        super().__init__()\n        self.m = merge_size\n        self.mlp = nn.Sequential(\n            nn.LayerNorm(vit_dim * merge_size * merge_size),\n            nn.Linear(vit_dim * merge_size * merge_size, llm_dim),\n            nn.GELU(),\n            nn.Linear(llm_dim, llm_dim),\n        )\n\n    def forward(self, x: torch.Tensor, grid_h: int, grid_w: int) -> torch.Tensor:\n        # x: [grid_h * grid_w, vit_dim]，要求 grid_h/grid_w 为 merge_size 整数倍\n        m, d = self.m, x.size(-1)\n        x = x.view(grid_h // m, m, grid_w // m, m, d)\n        x = x.permute(0, 2, 1, 3, 4).reshape(-1, m * m * d)\n        return self.mlp(x)  # [(grid_h//2)*(grid_w//2), llm_dim]"
+                  }
+                },
+                {
+                  "heading": "多模态对齐与端到端语音交互核心工程权衡",
+                  "bullets": [
+                    "长视频理解防爆显存：采用动态帧率采样（Dynamic FPS）与时空 Token 池化，结合事件时间戳注入，在 32K~128K 窗口内兼顾小时级宏观剧情与关键秒级细节。",
+                    "端到端语音（Native Audio）vs 级联管线（ASR → LLM → TTS）：级联方案端到端延迟常超过 1.5s 且丢失语调、停顿与背景声；原生 Omni 通过统一帧率 Audio Tokenizer 或连续声学编码直接预测文本与语音 Token 流，将首包响应压低至 300ms 内。",
+                    "视觉幻觉治理：在后训练阶段混入反事实/不可回答图文负样本，并对数学几何、读表、目标定位（IoU 奖励）引入 Visual RLVR，有效抑制“看图瞎编”。"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mm-diffusion-video-unified",
+              "title": "多模态生成与统一架构：3D Causal VAE、DiT / Flow Matching 与理解生成一体化",
+              "tag": "3.4 多模态工程",
+              "readingTime": "16 min",
+              "summary": "打通图像与视频生成的现代工业栈：时空因果潜空间压缩、Diffusion Transformer 与流匹配直线轨迹优化、采样蒸馏加速，以及迈向理解与生成统一的原生多模态与世界模型。",
+              "keyPoints": [
+                "时空潜空间压缩（3D Causal VAE）：对视频执行空间 8×、时间 4× 压缩，且时间维保持因果卷积结构，令首帧退化为单张图像编码，实现图文与视频联合训练",
+                "DiT 与 MMDiT 架构：用纯 Transformer 取代传统 U-Net 主干，通过 AdaLN-Zero 注入时间步与类别条件，MMDiT 为文本与视觉流设置独立投影权重并在联合注意力层深度双向交互",
+                "Flow Matching（Rectified Flow）：直接拟合噪声到真实潜变量的直线速度场 u_t = x_1 - x_0，配合 Logit-Normal 中间时间步重点采样与步数蒸馏（DMD / Consistency），将生成步数从 50 步压缩至 4~8 步",
+                "统一理解与生成（Unified Multimodal）：离散自回归（VQ-Tokenizer 统一词表）架构极简但受限于量化重构上限；混合范式（AR 骨干做逻辑规划 + Diffusion/Flow Head 做高保真连续渲染，如 Transfusion / BAGEL）正成为主流"
+              ],
+              "sections": [
+                {
+                  "heading": "Rectified Flow（流匹配）训练与确定性 ODE 采样核心代码",
+                  "paragraphs": [
+                    "相比传统 DDPM 依赖复杂的噪声调度表（β_t）与弯曲的随机采样路径，Flow Matching 在真实数据潜表示 x_1 与标准高斯噪声 x_0 之间构造最简线性插值轨迹 x_t = t·x_1 + (1-t)·x_0，网络只需预测恒定速度场 v_θ(x_t, t, c) ≈ x_1 - x_0。轨迹越平直，推理阶段大步长数值积分的截断误差越小，画质与采样速度同时跃升。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "Rectified Flow 训练损失（Logit-Normal 采样）与 Classifier-Free Guidance 采样",
+                    "snippet": "import torch\nimport torch.nn.functional as F\n\ndef flow_matching_loss(model, x1, cond):\n    # x1: 3D VAE 编码后的潜变量 [B, C, T, H, W]\n    x0 = torch.randn_like(x1)\n    # Logit-Normal 时间步采样：聚焦信噪比最关键的中间去噪区间\n    t = torch.sigmoid(torch.randn(x1.size(0), device=x1.device))\n    t_view = t.view(-1, 1, 1, 1, 1)\n    xt = t_view * x1 + (1.0 - t_view) * x0\n    target_v = x1 - x0\n    pred_v = model(xt, t, cond)\n    return F.mse_loss(pred_v, target_v)\n\n@torch.no_grad()\ndef euler_sample_cfg(model, shape, cond, uncond, steps=28, cfg_scale=5.0, device=\"cuda\"):\n    x = torch.randn(shape, device=device)\n    dt = 1.0 / steps\n    for i in range(steps):\n        t = torch.full((shape[0],), i / steps, device=device)\n        v_cond = model(x, t, cond)\n        v_uncond = model(x, t, uncond)\n        v = v_uncond + cfg_scale * (v_cond - v_uncond)\n        x = x + v * dt\n    return x"
+                  }
+                },
+                {
+                  "heading": "统一理解-生成模型与世界模型（World Models）演进路线",
+                  "bullets": [
+                    "双编码器混合路由：理解侧（语义抽象）依赖高语义密度的连续 ViT 特征，生成侧（像素细节）依赖保真度高的 VAE 潜变量——强行共用单一低维词表易引发“理解变笨”与“细节失真”的跷跷板效应。",
+                    "视频生成与世界模型：引入动作/相机位姿条件（Action-Conditioned DiT）与自回归分块扩散（Diffusion Forcing / 因果块注意力），使模型能按物理规律持续推演交互式未来画面，成为具身智能与自动驾驶仿真器底座。",
+                    "推理加速组合拳：CFG 蒸馏（免除每步双倍前向）+ 步数蒸馏 + 相邻时间步激活复用（TeaCache / Block Cache）+ FP8 矩阵核量化，可将 720P 视频生成耗时压低一个数量级。"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "mm-data-infra-serving",
+              "title": "多模态数据管线与训推 Infra：异构负载均衡、序列并行与 EPD 分离架构",
+              "tag": "3.4 多模态工程",
+              "readingTime": "15 min",
+              "summary": "多模态把纯文本的工程挑战放大了数倍：从千万级音视频流式存储与重标注，到跨模态异构计算负载倾斜治理，再到生产级 Encode-Prefill-Decode（EPD）分离推理架构。",
+              "keyPoints": [
+                "多模态数据流水线：采用 WebDataset / Lance 顺序分片打包替代海量小文件随机读；视频语料经 PySceneDetect 镜头切分、光流运动幅度过滤、美学/水印打分，并由强 VLM 统一做高密度多视角重标注（Dense Re-captioning）",
+                "训练态异构负载失衡：同一批次内既有纯文本样本，也有 4K 多图或长视频样本，导致视觉编码器与 LLM 间出现严重卡间等待（Bubble）；需引入跨 DP 组动态任务调度、变长序列 Packing 与 ViT/LLM 独立并行拓扑",
+                "DiT 超长视频序列并行：10 秒高清视频展平后可达数十万 Patch Token，联合采用 DeepSpeed Ulysses（All-to-All 按 Head 切分）与 Ring Attention（环形 KV 传递）的混合 Context Parallelism（USP）突破单卡显存极限",
+                "推理态 EPD 分离（Encode-Prefill-Decode）：将视觉/音频编码器解耦为独立弹性微服务池，编码后的特征张量经 RDMA/共享内存直接送入 Prefill 集群，彻底消除多模态编码阻塞纯文本与高频 Decode 队列"
+              ],
+              "sections": [
+                {
+                  "heading": "多模态生产推理优化：从 PD 分离走向 EPD 分离与跨模态缓存",
+                  "paragraphs": [
+                    "在纯文本推理中，PD 分离已经把高算力 Prefill 与高带宽 Decode 解耦；但在多模态场景下，同一批请求里混杂着几十张高分截图或数分钟视频时，ViT 视觉编码与 CPU 端图像解码预处理会成为全新的长尾尖刺源，直接拉爆同卡其他请求的 TTFT 与 TPOT。",
+                    "EPD（Encode-Prefill-Decode）三阶段分离将异构的图像/视频解码（CPU/NVDEC）与视觉编码（ViT）抽离到独立 Encode 节点，并按图像内容哈希建立 Multimodal Prefix Cache——多轮对话追问同一张图、或企业知识库高频访问同一份 PDF 扫描页时，直接复用缓存的视觉特征与 KV Cache，省去重复编码与 Prefill 算力。"
+                  ],
+                  "callout": {
+                    "type": "tip",
+                    "title": "多模态训练 I/O 排障第一定律：先看 DataLoader 等待与 CPU 解码瓶颈",
+                    "text": "视频 H.264/HEVC 软解码极度消耗 CPU 算力。大规模多模态训练务必在离线预处理阶段统一转码重采样或预抽关键帧，在线读取时优先启用 GPU 硬件解码（NVDEC / TorchCodec / DALI）并采用顺序 Tar/Lance 分片流式拉取，避免 GPU 算力空转等待磁盘与 CPU。"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "3-5-agent-context-eng",
+          "code": "3.5",
+          "title": "AI Agent、上下文工程与多模态应用系统",
+          "description": "上下文工程与 KV Cache 亲和设计、多模态 RAG 检索管线、MCP 工具协议、GUI/代码沙箱与 Agentic RL",
+          "chapters": [
+            {
+              "id": "sw-rag-context-engineering",
+              "title": "上下文工程、多模态 RAG 全链路与受限解码/MCP 工具协议",
+              "tag": "3.5 Agent 与应用",
+              "readingTime": "14 min",
+              "summary": "超越零散的 Prompt 技巧：以系统工程思维管理有限且昂贵的上下文窗口，构建版面保真的多模态 RAG 管线，并用文法约束解码与标准工具协议打通外部世界。",
+              "keyPoints": [
+                "上下文工程（Context Engineering）：将固定 System Prompt 与工具 Schema 置顶保持前缀不可变以最大化推理引擎 KV Cache 命中率；对超长工具输出执行按需截断、外部文件落盘与分层记忆压缩，抑制上下文腐化（Context Rot）",
+                "多模态 RAG 演进：复杂 PDF/研报同时包含双栏排版、合并表格与折线图，除了视觉文档解析转 Markdown + 混合检索（BM25 词法 + Dense 向量 + Cross-Encoder 精排），还可采用 ColPali 类视觉页面级 Late-Interaction 检索直接索引原始页面图像",
+                "受限解码（Constrained Decoding）：基于编译期有限状态机（FSM / CFG，如 XGrammar / Outlines）在每步采样前动态屏蔽非法词表 Logits，以几乎零额外延迟确保 100% 合法 JSON Schema 与类型安全的函数参数调用",
+                "MCP（Model Context Protocol）标准化：通过统一的 Client-Server 协议解耦模型应用与外部工具/数据源/资源模板，让一次封装的数据库、代码仓与浏览器能力可被任意模型与 IDE 复用"
+              ],
+              "sections": [
+                {
+                  "heading": "KV Cache 亲和的上下文编排原则",
+                  "bullets": [
+                    "前缀稳定性优先：切忌在 System Prompt 开头插入精确到秒的动态时间戳或每次随机重排工具列表，任何首部单 Token 改动都会令后续数万 Token 的 RadixAttention 前缀缓存全部失效，直接让 TTFT 飙升数倍。",
+                    "Append-Only 工具轨迹：多轮工具交互中保持历史消息只追加不改写；当上下文逼近阈值时，集中触发一次结构化阶段总结（Compaction），而不是每轮滚动删减头部消息破坏缓存。",
+                    "RAG 评测三维度：拆解检索召回率（Recall@K / NDCG）、上下文忠实度（Faithfulness，答案是否严密基于证据且无幻觉）与端到端回答正确率，避免把检索失败误判为模型能力不足。"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "sw-agentic-systems-rl",
+              "title": "AI Agent 系统工程：规划编排、代码/GUI 沙箱、Agentic RL 与安全护栏",
+              "tag": "3.5 Agent 与应用",
+              "readingTime": "15 min",
+              "summary": "从“单次问答”跃迁至“长程自主执行”：掌握 Coding Agent 与多模态 GUI Agent 架构、隔离沙箱治理、多智能体上下文隔离以及驱动 Agent 自我进化的多轮端到端强化学习。",
+              "keyPoints": [
+                "执行范式与编排权衡：优先以简洁的 ReAct 工具循环 + 清晰错误反馈解决 80% 问题；当任务跨度大或信息量爆炸时，引入 Orchestrator-Worker 多智能体模式，用子智能体隔离冗长检索/调试轨迹，只向主控回传精炼结论",
+                "Coding Agent 与多模态 GUI Agent（Computer-Use）：代码代理依托 MicroVM/容器沙箱 + 编译器/测试反馈闭环；GUI 代理结合屏幕视觉截图坐标定位（Visual Grounding）与 DOM/无障碍树结构，实现跨软件自主点击与表单操作",
+                "Agentic RL（多轮交互强化学习）：让模型在真实代码仓库、终端或浏览器沙箱中执行数十轮动作采集轨迹，依据端到端任务通过率（如 SWE-bench 单元测试）计算奖励，训练模型自主试错、定位报错与长程规划",
+                "纵深安全护栏（Guardrails）：针对外部网页/文档中隐藏的间接提示词注入（Indirect Prompt Injection），严格区分指令通道与不可信数据通道，对写操作、外发请求与高危命令强制实施最小权限与人机确认（HITL）"
+              ],
+              "sections": [
+                {
+                  "heading": "多轮 Agentic RL 训练的关键细节：环境 Observation 损失掩码",
+                  "paragraphs": [
+                    "在多轮工具交互轨迹中，一条完整序列交替包含模型生成的思考/动作（Assistant）与沙箱返回的报错、终端日志或截图描述（Environment Observation）。计算策略梯度与 KL 散度时，必须构造精准的 Loss Mask 将所有环境返回 Token 置零——否则优化器会强行拟合不可控的外部系统输出，迅速破坏模型语言分布与推理稳定性。"
+                  ],
+                  "code": {
+                    "lang": "python",
+                    "label": "多轮 Agentic RL 轨迹 Token 级 Loss Mask 与组内优势加权",
+                    "snippet": "# log_probs, old_log_probs: [B, T], action_mask: 仅模型生成 Token 为 1，环境返回为 0\n# advantages: [B, 1] 由同任务组内 G 条完整轨迹的沙箱终态通过率归一化得到\nratio = torch.exp(log_probs - old_log_probs)\nsurr1 = ratio * advantages\nsurr2 = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps) * advantages\n\n# 严格屏蔽工具返回/网页观测 Token，避免对不可控环境文本求梯度\nmasked_obj = torch.minimum(surr1, surr2) * action_mask\npolicy_loss = -masked_obj.sum() / (action_mask.sum() + 1e-6)"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-hardware",
+      "number": "04",
+      "title": "AI 硬件方向",
+      "shortTitle": "AI 硬件方向",
+      "badge": "GPU & AI Hardware",
+      "accent": "#f59e0b",
+      "summary": "围绕 GPU 微架构底层原理、CUDA/Triton 高性能算子开发实战、机内机间高速互联网络及多元异构算力生态，打通软硬协同优化的最后一公里。",
+      "subtracks": [
+        {
+          "id": "4-1-gpu-architecture",
+          "code": "4.1",
+          "title": "GPU 微架构与硬件原理",
+          "description": "SM 流式多处理器、SIMT Warp 调度、Tensor Core 世代演进与片上存储带宽金字塔",
+          "chapters": [
+            {
+              "id": "hw-sm-memory-hierarchy",
+              "title": "SM 执行单元、Tensor Core 演进与 Register/SRAM/HBM 存储层次",
+              "tag": "4.1 GPU 架构",
+              "readingTime": "14 min",
+              "summary": "深入硬件硅片视角：理解 GPU 如何依靠海量并发 Warp 零开销切换掩盖访存延迟，以及为什么片上 SRAM 数据复用是所有高性能算子的灵魂。",
+              "keyPoints": [
+                "SIMT 锁步执行：32 个线程组成一个 Warp 共享程序计数器；同一 Warp 内发生 if-else 分支不一致将触发串行掩码执行（Warp Divergence）",
+                "Tensor Core 与 TMA 演进：从 Volta 初代矩阵核到 Hopper/Blackwell 架构引入异步张量内存加速器（TMA）与 FP8/FP4 块级缩放硬件单元",
+                "存储容量与带宽反比铁律：寄存器（每 SM 256KB，带宽最高）→ Shared Memory / L1（每 SM 128~256KB，32 Banks）→ L2 Cache → HBM 堆栈显存（数十至上百 GB，2~8 TB/s）"
+              ],
+              "sections": [
+                {
+                  "heading": "Occupancy（占用率）资源平衡艺术",
+                  "paragraphs": [
+                    "每个 SM 可同时驻留的最大线程数、最大 Block 数、寄存器总量与 Shared Memory 容量均是硬上限。单线程展开循环过多导致寄存器溢出（Register Spilling）落回本地显存，往往比适度降低理论 Occupancy 带来更灾难性的性能断崖。"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "4-2-gpu-kernel-dev",
+          "code": "4.2",
+          "title": "GPU 开发实战（CUDA / Triton / 性能剖析）",
+          "description": "CUDA C++ 访存与片上协同、手写融合与分块算子、OpenAI Triton、FlashAttention 与 Nsight 调优",
+          "chapters": [
+            {
+              "id": "hw-cuda-kernel-programming",
+              "title": "CUDA C++ 算子开发：合并访存、Bank Conflict、Warp 原语与分块 GEMM",
+              "tag": "4.2 GPU 开发",
+              "readingTime": "16 min",
+              "summary": "掌握从朴素实现一步步逼近硬件理论极限（cuBLAS / cuDNN 级性能）的五大底层武器：向量化合并读写、Shared Memory Tiling、寄存器分块、异步双缓冲与 CUDA Graphs。",
+              "keyPoints": [
+                "全局显存合并访问（Coalescing）+ float4 128-bit 向量化指令，最大化单次内存事务有效载荷并降低指令发射压力",
+                "Shared Memory 32-Bank 无冲突设计（列填充 Padding 或 XOR Swizzle 地址交错），彻底消除多路串行排队",
+                "Warp Shuffle（__shfl_down_sync / __shfl_xor_sync）实现零共享内存开销的高速寄存器级归约（Softmax / RMSNorm 必备）",
+                "CUDA Stream 与 CUDA Graphs：将数百个细碎算子的 CPU 端下发录制为单张静态执行图，彻底消除 Python/驱动发射气泡"
+              ],
+              "sections": [
+                {
+                  "heading": "CUDA Warp 级高速归约与向量化 RMSNorm 范例",
+                  "code": {
+                    "lang": "cpp",
+                    "label": "Warp Shuffle 归约核心模板",
+                    "snippet": "__inline__ __device__ float warp_reduce_sum(float val) {\n    #pragma unroll\n    for (int mask = 16; mask > 0; mask >>= 1) {\n        val += __shfl_xor_sync(0xffffffff, val, mask);\n    }\n    return val;\n}"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hw-triton-flashattn-profiling",
+              "title": "OpenAI Triton 开发、FlashAttention IO-Aware 设计与 Nsight 性能剖析",
+              "tag": "4.2 GPU 开发",
+              "readingTime": "15 min",
+              "summary": "用块级（Tile-level）Python DSL 高效生产力编写融合算子，吃透 Online Softmax 在线分块递推精髓，并建立 nsys + ncu 定量调优闭环。",
+              "keyPoints": [
+                "Triton 核心抽象：以 Program Instance 处理整个数据块（tl.arange + mask），编译器自动完成合并加载、SRAM 编排与软件流水线（num_stages）",
+                "FlashAttention 硬件亲和本质：通过维护块间运行最大值与重缩放因子，在片上 SRAM 内一次性完成 QKᵀ·V，避免向 HBM 读写庞大 N×N 注意力矩阵",
+                "Profiling 标准动作：先用 Nsight Systems（nsys）看全局时间轴定位空闲气泡与通信重叠，再用 Nsight Compute（ncu）针对热点 Kernel 分析 Roofline 与 Warp Stall 根因"
+              ],
+              "sections": [
+                {
+                  "heading": "Triton 融合 SwiGLU 算子示例（消除中间激活 HBM 往返）",
+                  "code": {
+                    "lang": "python",
+                    "label": "Triton 融合 SiLU 门控逐元素乘算子",
+                    "snippet": "@triton.jit\ndef swiglu_fwd_kernel(gate_ptr, up_ptr, out_ptr, n_elems, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n_elems\n    g = tl.load(gate_ptr + offs, mask=mask).to(tl.float32)\n    u = tl.load(up_ptr + offs, mask=mask).to(tl.float32)\n    out = (g * tl.sigmoid(g)) * u\n    tl.store(out_ptr + offs, out.to(out_ptr.dtype.element_ty), mask=mask)"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "4-3-gpu-interconnect-ecosystem",
+          "code": "4.3",
+          "title": "GPU 互联、网络与多元硬件生态",
+          "description": "PCIe / NVLink / NVSwitch、InfiniBand / RoCEv2 RDMA、NCCL 集合通信与异构算力选型",
+          "chapters": [
+            {
+              "id": "hw-interconnect-nccl-selection",
+              "title": "高速互联拓扑（NVLink / RDMA）、NCCL 原语与算力硬件选型排障",
+              "tag": "4.3 互联与集群硬件",
+              "readingTime": "14 min",
+              "summary": "走出单卡思维：看懂整机拓扑矩阵，掌握 GPUDirect RDMA 零拷贝网络、NCCL Ring/Tree 路由机制、数据中心硬件排障及多元 AI 芯片生态对比。",
+              "keyPoints": [
+                "Scale-Up 机内互联：NVLink + NVSwitch 提供高达数百至上千 GB/s 全对等无阻塞带宽，比跨 CPU 插槽 PCIe 高出一个数量级",
+                "Scale-Out 机间网络：InfiniBand 与无损以太网 RoCEv2（依赖 PFC + ECN 流控）支撑 GPUDirect RDMA 网卡直读直写 GPU 显存",
+                "NCCL 四大集合通信：All-Reduce（= Reduce-Scatter + All-Gather，大消息用 Ring 跑满带宽，小消息用 Tree 压低延迟）与 MoE 关键瓶颈 All-to-All",
+                "硬件运维与异构生态：排查 Xid 硬件异常、ECC 双比特显存报错与静默数据损坏（SDC）；按算力/带宽/容量/互联四维模型评估 NVIDIA、AMD ROCm、昇腾 CANN 与 TPU 脉动阵列"
+              ],
+              "sections": [
+                {
+                  "heading": "智算集群上机第一条命令：`nvidia-smi topo -m` 速读",
+                  "bullets": [
+                    "`NV#`：通过 NVLink 直连或经 NVSwitch 全互联（最优，适合部署 TP 张量并行）。",
+                    "`PIX` / `PXB`：挂载在同一颗 PCIe Switch 下，支持高速 P2P 与满血 GPUDirect RDMA（网卡与对应 GPU 理想配对关系）。",
+                    "`NODE` / `SYS`：跨越 PCIe Host Bridge 甚至跨 CPU NUMA 插槽通信，带宽最低、延迟最高，集合通信与高频张量交换应极力规避。"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hardware-engineering",
+      "number": "05",
+      "title": "硬件方向（预留模块）",
+      "shortTitle": "硬件方向（预留）",
+      "badge": "Reserved · 待扩展",
+      "accent": "#ec4899",
+      "reserved": true,
+      "summary": "本板块为纯硬件与底层电子/计算机硬件工程预留模块（Part 05）。框架、目录路由与检索入口均已就绪，后续可直接在 src/data/05-hardware-reserved.js 中按分册填充正文及重新构建。",
+      "subtracks": [
+        {
+          "id": "5-1-digital-fpga",
+          "code": "5.1",
+          "title": "数字电路、计算机组成与 FPGA（预留槽位）",
+          "description": "预留用于整理数字逻辑设计、Verilog/SystemVerilog、时序分析与 FPGA 原型加速笔记",
+          "chapters": [
+            {
+              "id": "hw05-slot-overview",
+              "title": "05 硬件板块预留说明与扩展指南",
+              "tag": "05 预留槽位",
+              "readingTime": "预留模板",
+              "isPlaceholder": true,
+              "summary": "当前章节为 05 硬件方向的预留占位页。你可以随时在此文件（src/data/05-hardware-reserved.js）中移除 reserved 标记并按需增设二级分册与章节。",
+              "keyPoints": [
+                "预留方向参考 A（5.1）：模拟/数字电路基础、Verilog / Chisel 硬件描述语言、FPGA 综合布局布线与硬件加速原型",
+                "预留方向参考 B（5.2）：嵌入式系统（MCU / ARM / RISC-V SoC）、板级硬件设计（PCB / 高速信号完整性 PCIe·DDR）、BSP 与底层驱动开发",
+                "预留方向参考 C（5.3）：现代处理器与专用芯片（ASIC）前后端设计流程、片上网络（NoC）与硬件实验记录"
+              ],
+              "sections": [
+                {
+                  "heading": "如何在此板块新增你的硬件章节？",
+                  "paragraphs": [
+                    "无需安装任何前端打包工具，直接编辑项目目录下的 www/data/05-hardware-reserved.js，按照与 01~04 模块相同的 subtracks -> chapters 结构添加对象，保存并同步至服务器即可自动生成侧边栏目录、全文搜索索引与章节卡片。"
+                  ],
+                  "code": {
+                    "lang": "javascript",
+                    "label": "新增章节最小模板（www/data/05-hardware-reserved.js）",
+                    "snippet": "{\n  id: 'riscv-pipeline',\n  title: 'RISC-V 五级流水线与冒险控制',\n  tag: '5.1 处理器设计',\n  readingTime: '15 min',\n  summary: '从取指、译码、执行、访存到写回的数据通路设计与转发旁路实现。',\n  keyPoints: ['数据冒险与前推转发', '控制冒险与分支预测器', 'AXI 总线接口握手机制'],\n  sections: [\n    {\n      heading: '1. 数据通路与流水线寄存器划分',\n      paragraphs: ['在此处编写正文段落...']\n    }\n  ]\n}"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "5-2-embedded-board",
+          "code": "5.2",
+          "title": "嵌入式系统、总线协议与板级工程（预留槽位）",
+          "description": "预留用于整理 RISC-V/ARM SoC、高速总线物理层、嵌入式实时系统与硬件调试",
+          "chapters": []
+        },
+        {
+          "id": "5-3-ic-architecture",
+          "code": "5.3",
+          "title": "芯片设计与自定义硬件专题（预留槽位）",
+          "description": "预留用于整理 IC 前端微架构设计、EDA 仿真验证与硬件项目实战沉淀",
+          "chapters": []
+        }
+      ]
+    }
+  ]
+}

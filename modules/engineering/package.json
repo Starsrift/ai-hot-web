@@ -1,0 +1,15 @@
+{
+  "name": "@aihot/engineering",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./module": "./module.ts",
+    "./server": "./server.ts",
+    "./web": "./web.tsx",
+    "./data": "./data.ts"
+  },
+  "dependencies": {
+    "@aihot/contracts": "*"
+  }
+}
